@@ -1,0 +1,17 @@
+{
+  "name": "netcap-node",
+  "version": "1.0.0",
+  "description": "Оценка пропускной способности СПД — вариант 2 (Node.js + Express + javascript-lp-solver + D3)",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "express": "^5.3.0",
+    "javascript-lp-solver": "^1.2.0",
+    "pg": "^8.23.1"
+  }
+}

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="420" font-family="sans-serif" font-size="12"><rect width="100%" height="100%" fill="#fff"/>
+<text x="380.0" y="18" text-anchor="middle" font-size="14" font-weight="bold">Время генерации звонков (лог. шкалы)</text>
+<line x1="70" y1="370.0" x2="740" y2="370.0" stroke="#eee"/><text x="64" y="374.0" text-anchor="end">0.5 с</text>
+<line x1="70" y1="333.2" x2="740" y2="333.2" stroke="#eee"/><text x="64" y="337.2" text-anchor="end">1 с</text>
+<line x1="70" y1="296.3" x2="740" y2="296.3" stroke="#eee"/><text x="64" y="300.3" text-anchor="end">2 с</text>
+<line x1="70" y1="247.6" x2="740" y2="247.6" stroke="#eee"/><text x="64" y="251.6" text-anchor="end">5 с</text>
+<line x1="70" y1="210.8" x2="740" y2="210.8" stroke="#eee"/><text x="64" y="214.8" text-anchor="end">10 с</text>
+<line x1="70" y1="173.9" x2="740" y2="173.9" stroke="#eee"/><text x="64" y="177.9" text-anchor="end">20 с</text>
+<line x1="70" y1="125.2" x2="740" y2="125.2" stroke="#eee"/><text x="64" y="129.2" text-anchor="end">50 с</text>
+<line x1="70" y1="88.4" x2="740" y2="88.4" stroke="#eee"/><text x="64" y="92.4" text-anchor="end">100 с</text>
+<line x1="70" y1="51.6" x2="740" y2="51.6" stroke="#eee"/><text x="64" y="55.6" text-anchor="end">200 с</text>
+<line x1="70.0" y1="30" x2="70.0" y2="370" stroke="#eee"/><text x="70.0" y="386" text-anchor="middle">50 тыс.</text>
+<line x1="225.0" y1="30" x2="225.0" y2="370" stroke="#eee"/><text x="225.0" y="386" text-anchor="middle">100 тыс.</text>
+<line x1="380.0" y1="30" x2="380.0" y2="370" stroke="#eee"/><text x="380.0" y="386" text-anchor="middle">200 тыс.</text>
+<line x1="585.0" y1="30" x2="585.0" y2="370" stroke="#eee"/><text x="585.0" y="386" text-anchor="middle">500 тыс.</text>
+<line x1="740.0" y1="30" x2="740.0" y2="370" stroke="#eee"/><text x="740.0" y="386" text-anchor="middle">1000 тыс.</text>
+<text x="380.0" y="412" text-anchor="middle">число звонков</text>
+<polyline fill="none" stroke="#d64545" stroke-width="2.5" points="70.0,107.2 225.0,72.1"/>
+<circle cx="70.0" cy="107.2" r="4" fill="#d64545"/><text x="76.0" y="101.2" fill="#d64545">70.2</text>
+<circle cx="225.0" cy="72.1" r="4" fill="#d64545"/><text x="231.0" y="66.1" fill="#d64545">135.9</text>
+<rect x="80" y="31" width="12" height="12" fill="#d64545"/><text x="98" y="41">generate_calls (курсор, FETCH RELATIVE)</text>
+<polyline fill="none" stroke="#e0a100" stroke-width="2.5" points="70.0,107.9 225.0,71.7"/>
+<circle cx="70.0" cy="107.9" r="4" fill="#e0a100"/><text x="76.0" y="101.9" fill="#e0a100">69.3</text>
+<circle cx="225.0" cy="71.7" r="4" fill="#e0a100"/><text x="231.0" y="65.7" fill="#e0a100">137.0</text>
+<rect x="80" y="49" width="12" height="12" fill="#e0a100"/><text x="98" y="59">generate_calls_2 (generate_series + random_cust)</text>
+<polyline fill="none" stroke="#1f5eff" stroke-width="2.5" points="70.0,213.4 225.0,175.7 380.0,140.3 585.0,90.5 740.0,53.3"/>
+<circle cx="70.0" cy="213.4" r="4" fill="#1f5eff"/><text x="76.0" y="207.4" fill="#1f5eff">9.5</text>
+<circle cx="225.0" cy="175.7" r="4" fill="#1f5eff"/><text x="231.0" y="169.7" fill="#1f5eff">19.4</text>
+<circle cx="380.0" cy="140.3" r="4" fill="#1f5eff"/><text x="386.0" y="134.3" fill="#1f5eff">37.7</text>
+<circle cx="585.0" cy="90.5" r="4" fill="#1f5eff"/><text x="591.0" y="84.5" fill="#1f5eff">96.2</text>
+<circle cx="740.0" cy="53.3" r="4" fill="#1f5eff"/><text x="746.0" y="47.3" fill="#1f5eff">193.4</text>
+<rect x="80" y="67" width="12" height="12" fill="#1f5eff"/><text x="98" y="77">generate_calls_3 (курсор, FETCH ABSOLUTE)</text>
+<polyline fill="none" stroke="#1a9c5b" stroke-width="2.5" points="70.0,342.6 225.0,307.1 380.0,269.8 585.0,221.8 740.0,185.6"/>
+<circle cx="70.0" cy="342.6" r="4" fill="#1a9c5b"/><text x="76.0" y="336.6" fill="#1a9c5b">0.8</text>
+<circle cx="225.0" cy="307.1" r="4" fill="#1a9c5b"/><text x="231.0" y="301.1" fill="#1a9c5b">1.6</text>
+<circle cx="380.0" cy="269.8" r="4" fill="#1a9c5b"/><text x="386.0" y="263.8" fill="#1a9c5b">3.3</text>
+<circle cx="585.0" cy="221.8" r="4" fill="#1a9c5b"/><text x="591.0" y="215.8" fill="#1a9c5b">8.1</text>
+<circle cx="740.0" cy="185.6" r="4" fill="#1a9c5b"/><text x="746.0" y="179.6" fill="#1a9c5b">16.1</text>
+<rect x="80" y="85" width="12" height="12" fill="#1a9c5b"/><text x="98" y="95">generate_calls_4 (cust_numrow + индекс)</text>
+</svg>

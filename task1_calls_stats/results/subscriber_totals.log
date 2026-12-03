@@ -1,0 +1,58 @@
+CREATE VIEW
+Timing is on.
+  calls  
+---------
+ 1000000
+(1 row)
+
+Time: 65.289 ms
+                                                                  QUERY PLAN                                                                   
+-----------------------------------------------------------------------------------------------------------------------------------------------
+ Hash Left Join  (cost=14707.18..16132.38 rows=25893 width=112) (actual time=609.010..625.877 rows=25893 loops=1)
+   Hash Cond: (c.cust_id = i.cust_id)
+   ->  Hash Left Join  (cost=7354.12..8064.02 rows=25893 width=68) (actual time=305.188..311.858 rows=25893 loops=1)
+         Hash Cond: (c.cust_id = o.cust_id)
+         ->  Hash Join  (cost=1.07..642.99 rows=25893 width=52) (actual time=0.030..4.170 rows=25893 loops=1)
+               Hash Cond: ((c.tariff)::text = (t.tariff)::text)
+               ->  Seq Scan on cust c  (cost=0.00..477.93 rows=25893 width=16) (actual time=0.004..0.789 rows=25893 loops=1)
+               ->  Hash  (cost=1.03..1.03 rows=3 width=552) (actual time=0.013..0.013 rows=3 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                     ->  Seq Scan on tariffs t  (cost=0.00..1.03 rows=3 width=552) (actual time=0.003..0.004 rows=3 loops=1)
+         ->  Hash  (cost=7353.04..7353.04 rows=1 width=20) (actual time=305.144..305.145 rows=25893 loops=1)
+               Buckets: 32768 (originally 1024)  Batches: 1 (originally 1)  Memory Usage: 1571kB
+               ->  Subquery Scan on o  (cost=7353.01..7353.04 rows=1 width=20) (actual time=199.150..302.732 rows=25893 loops=1)
+                     ->  GroupAggregate  (cost=7353.01..7353.03 rows=1 width=20) (actual time=199.149..301.730 rows=25893 loops=1)
+                           Group Key: calls.cust_from
+                           ->  Sort  (cost=7353.01..7353.02 rows=1 width=8) (actual time=199.137..259.910 rows=1000000 loops=1)
+                                 Sort Key: calls.cust_from
+                                 Sort Method: external merge  Disk: 17672kB
+                                 ->  Seq Scan on calls  (cost=0.00..7353.00 rows=1 width=8) (actual time=0.008..45.015 rows=1000000 loops=1)
+   ->  Hash  (cost=7353.04..7353.04 rows=1 width=20) (actual time=303.797..303.798 rows=25893 loops=1)
+         Buckets: 32768 (originally 1024)  Batches: 1 (originally 1)  Memory Usage: 1571kB
+         ->  Subquery Scan on i  (cost=7353.01..7353.04 rows=1 width=20) (actual time=197.704..301.525 rows=25893 loops=1)
+               ->  GroupAggregate  (cost=7353.01..7353.03 rows=1 width=20) (actual time=197.703..300.568 rows=25893 loops=1)
+                     Group Key: calls_1.cust_to
+                     ->  Sort  (cost=7353.01..7353.02 rows=1 width=8) (actual time=197.690..258.313 rows=1000000 loops=1)
+                           Sort Key: calls_1.cust_to
+                           Sort Method: external merge  Disk: 17672kB
+                           ->  Seq Scan on calls calls_1  (cost=0.00..7353.00 rows=1 width=8) (actual time=0.009..44.754 rows=1000000 loops=1)
+ Planning Time: 1.539 ms
+ Execution Time: 629.234 ms
+(30 rows)
+
+Time: 631.796 ms
+ cust_id |  cname   | tariff | calls_out | calls_in | minutes_out | minutes_in | avg_duration_out | month_cost 
+---------+----------+--------+-----------+----------+-------------+------------+------------------+------------
+   52250 | Torran   | Maxi   |        60 |       37 |         925 |        531 |            15.42 |    1125.00
+   48256 | Parttyli | Mini   |        58 |       53 |         922 |        705 |            15.90 |    9220.00
+   30048 | Amtullah | Maxi   |        59 |       46 |         916 |        569 |            15.53 |    1116.00
+   42526 | Karley   | Middle |        60 |       42 |         900 |        576 |            15.00 |    1700.00
+   28726 | Adima    | Middle |        60 |       41 |         898 |        499 |            14.97 |    1696.00
+   46643 | Muhanned | Middle |        57 |       42 |         895 |        482 |            15.70 |    1690.00
+   47127 | Nehanda  | Mini   |        58 |       44 |         893 |        552 |            15.40 |    8930.00
+   46293 | Minetta  | Middle |        59 |       35 |         892 |        458 |            15.12 |    1684.00
+   49508 | Robert   | Middle |        54 |       40 |         889 |        501 |            16.46 |    1678.00
+   49490 | Rob      | Mini   |        59 |       52 |         886 |        672 |            15.02 |    8860.00
+(10 rows)
+
+Time: 506.535 ms

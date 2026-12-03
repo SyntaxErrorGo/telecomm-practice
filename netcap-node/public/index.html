@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>СПД · пропускная способность (вариант 2)</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand">СПД · оценка пропускной способности<small>вариант 2 · Node.js + симплекс на JS</small></div>
+  <div class="netpick"><select id="netSelect"></select><button class="ghost" id="btnDelete" title="Удалить сеть">✕</button></div>
+  <div class="tabs">
+    <button data-tab="scheme" class="active">Схема</button>
+    <button data-tab="params">Параметры</button>
+    <button data-tab="calc">Расчёт</button>
+    <button data-tab="history">История</button>
+  </div>
+</div>
+<main>
+  <!-- Схема -->
+  <section class="view active" id="view-scheme">
+    <aside class="sidebar">
+      <h3>Новая сеть</h3>
+      <div class="field">Название<input id="gName" value="Сеть"></div>
+      <div class="grid2">
+        <div class="field">Узлов<input id="gNodes" type="number" value="16" min="5" max="150"></div>
+        <div class="field">Шлюзов<input id="gGw" type="number" value="3" min="1" max="8"></div>
+        <div class="field">Абонентов<input id="gSubs" type="number" value="24" min="0" max="1000"></div>
+        <div class="field">Ср. степень<input id="gDeg" type="number" value="3" step="0.5" min="2" max="5"></div>
+        <div class="field">Seed<input id="gSeed" type="number" placeholder="случайный"></div>
+        <div class="field">Тариф абонентов<select id="gTariff"><option value="">любой</option><option>Mini</option><option>Middle</option><option>Maxi</option></select></div>
+      </div>
+      <button class="acc" id="btnGen" style="width:100%">Сгенерировать</button>
+      <h3 style="margin-top:22px">Файл</h3>
+      <div class="grid2"><button id="btnImport">Импорт JSON</button><button id="btnExport">Экспорт JSON</button></div>
+      <input type="file" id="fileIn" accept="application/json" hidden>
+      <p class="dim">Документ сети: nodes[{id,type,capacity,uplink,x,y}], links[{id,from,to,capacity}], subscribers[{id,cust_id,node,guaranteed,requested,weight}]. Линии двунаправленные.</p>
+      <h3 style="margin-top:22px">Сведения</h3>
+      <div id="netInfo" class="dim">—</div>
+    </aside>
+    <div class="content">
+      <svg class="net" id="svg"></svg>
+      <div class="legend"><span><i style="background:#1f6feb"></i>шлюз</span><span><i style="background:#394150"></i>транзит</span><span><i style="background:#1a7f5a"></i>доступ</span><span><i style="background:#f5a524;border-radius:50%"></i>абонент</span><span>толщина и цвет линии — загрузка после расчёта; наведите курсор для деталей</span></div>
+    </div>
+  </section>
+
+  <!-- Параметры -->
+  <section class="view" id="view-params">
+    <div class="content">
+      <div class="toolbar"><span class="dim">Редактируйте значения в таблицах, затем сохраните. Все изменения уходят в БД одной операцией.</span><span class="sp"></span><span id="dirty" class="dim"></span><button class="acc" id="btnSave">Сохранить изменения</button><button id="btnRevert">Отменить</button></div>
+      <div class="tables">
+        <section><h3>Узлы</h3><table id="tNodes"><thead><tr><th>ID</th><th>Тип</th><th>Мощность S, Мбит/с</th><th>Канал в Интернет</th><th>Степень</th><th></th></tr></thead><tbody></tbody></table>
+          <button class="ghost" id="btnAddNode" style="margin-top:8px">+ узел</button></section>
+        <section><h3>Линии</h3><table id="tLinks"><thead><tr><th>ID</th><th>Узел A</th><th>Узел B</th><th>Пропускная способность c, Мбит/с</th><th></th></tr></thead><tbody></tbody></table>
+          <button class="ghost" id="btnAddLink" style="margin-top:8px">+ линия</button></section>
+        <section><h3>Абоненты</h3><table id="tSubs"><thead><tr><th>#</th><th>Абонент (cust)</th><th>Тариф</th><th>Узел доступа</th><th>Договор ≥</th><th>Запрос ≤</th><th>Вес</th><th></th></tr></thead><tbody></tbody></table>
+          <div style="display:flex;gap:8px;margin-top:8px;align-items:center"><input id="custQ" placeholder="поиск абонента в cust: имя или id" style="width:280px"><select id="custPick" style="width:360px"></select><button class="ghost" id="btnAddSub">+ подключить</button></div></section>
+        <section><h3>Профили тарифов (netcap2.tariff_profile)</h3><table id="tTariffs"><thead><tr><th>Тариф</th><th class="num">Абон. плата</th><th class="num">Минут</th><th class="num">Договор ≥</th><th class="num">Запрос ≤</th><th class="num">Вес</th></tr></thead><tbody></tbody></table></section>
+      </div>
+    </div>
+  </section>
+
+  <!-- Расчёт -->
+  <section class="view" id="view-calc">
+    <div class="content">
+      <div class="toolbar">
+        <label class="dim">Реалистическая оценка:&nbsp;<select id="mode" style="width:auto"><option value="equal">равная: x ≥ v</option><option value="weighted">взвешенная: x ≥ v·w (вес тарифа)</option></select></label>
+        <label class="dim"><input type="checkbox" id="demandCap" checked> ограничивать запросом абонента</label>
+        <span class="sp"></span><button class="acc" id="btnCalc">Рассчитать</button>
+      </div>
+      <div class="msg" id="calcMsg">Выберите сеть и нажмите «Рассчитать».</div>
+      <div class="kpis" id="kpis"></div>
+      <div class="tables"><table id="tRes"><thead><tr><th>#</th><th>Абонент</th><th>Тариф</th><th>Узел</th><th class="num">Договор</th><th class="num">Оптимистич.</th><th class="num">Поток (реал.)</th><th>Доля от оптимистич.</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- История -->
+  <section class="view" id="view-history">
+    <div class="content"><div class="tables"><h3>Расчёты для выбранной сети</h3><table id="tHist"><thead><tr><th>Когда</th><th>Режим</th><th>Статус</th><th class="num">Оптимистич.</th><th class="num">Реалистич.</th><th class="num">Σ поток</th><th class="num">мс</th></tr></thead><tbody></tbody></table></div></div>
+  </section>
+</main>
+<div class="tip" id="tip"></div>
+<script src="app.js"></script>
+</body>
+</html>

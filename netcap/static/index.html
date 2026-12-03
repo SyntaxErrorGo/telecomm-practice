@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Оценка пропускной способности СПД</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.9/standalone/umd/vis-network.min.js"></script>
+<style>
+:root{--bg:#f4f6f9;--panel:#fff;--line:#d9dee7;--text:#1d2433;--muted:#667085;--accent:#1f5eff;--ok:#1a9c5b;--warn:#e0a100;--bad:#d64545;--mono:ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text)}
+header{display:flex;align-items:center;gap:16px;padding:10px 16px;background:#182033;color:#fff}
+header h1{font-size:16px;margin:0;font-weight:600}header .sub{color:#aab4cc;font-size:12px}
+main{display:grid;grid-template-columns:300px 1fr 360px;grid-template-rows:minmax(0,1fr);gap:10px;padding:10px;height:calc(100vh - 48px)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:14px 0 8px}h2:first-child{margin-top:0}
+label{display:block;font-size:12px;color:var(--muted);margin-top:6px}
+input,select,button{font:inherit}input[type=number],input[type=text],select{width:100%;padding:5px 7px;border:1px solid var(--line);border-radius:5px;background:#fff}
+button{padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer}button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}button.danger{color:var(--bad)}button:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:6px;align-items:flex-end;flex-wrap:wrap}.row>*{flex:1}
+#graph{width:100%;flex:1 1 0;min-height:0;height:0;background:#fff;border-radius:8px;border:1px solid var(--line)}
+.center{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0;overflow:hidden}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);flex-wrap:wrap}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{color:var(--muted);font-weight:500}td.num,th.num{text-align:right;font-family:var(--mono)}
+.topo{padding:6px 8px;border:1px solid var(--line);border-radius:6px;margin-bottom:6px;cursor:pointer}.topo:hover{border-color:var(--accent)}.topo.active{border-color:var(--accent);background:#eef3ff}.topo small{color:var(--muted);display:block}
+.kpi{display:grid;grid-template-columns:1fr 1fr;gap:8px}.kpi div{border:1px solid var(--line);border-radius:6px;padding:8px}.kpi b{display:block;font-size:20px;font-family:var(--mono)}.kpi span{font-size:11px;color:var(--muted)}
+.status{font-size:12px;color:var(--muted);min-height:16px}.bad{color:var(--bad)}.ok{color:var(--ok)}
+.muted{color:var(--muted);font-size:12px}
+details summary{cursor:pointer;color:var(--muted);font-size:12px}
+.chip{display:inline-block;background:#eef3ff;color:var(--accent);border-radius:10px;padding:0 7px;font-size:11px}
+</style>
+</head>
+<body>
+<header><h1>Оценка пропускной способности СПД</h1><span class="sub">Задание №5 · оптимистическая и реалистическая оценки · PostgreSQL + ЛП</span><span id="dbinfo" class="sub" style="margin-left:auto"></span></header>
+<main>
+<section class="panel">
+  <h2>Топологии</h2>
+  <div id="topoList"></div>
+  <h2>Сгенерировать сеть</h2>
+  <label>Название<input id="gName" type="text" value="Сеть"></label>
+  <div class="row"><label>Узлов<input id="gNodes" type="number" value="14" min="5" max="200"></label><label>Шлюзов<input id="gGw" type="number" value="3" min="1" max="10"></label></div>
+  <div class="row"><label>Абонентов (из cust)<input id="gSubs" type="number" value="30" min="0" max="2000"></label><label>Ср. степень<input id="gDeg" type="number" value="3" step="0.5" min="2" max="6"></label></div>
+  <div class="row"><label>Seed<input id="gSeed" type="number" placeholder="случайно"></label><label>Фильтр абонентов<input id="gFilter" type="text" placeholder="tariff=Maxi / origin=French"></label></div>
+  <div class="row" style="margin-top:8px"><button class="primary" onclick="generate()">Сгенерировать</button></div>
+  <h2>Импорт / экспорт</h2>
+  <div class="row"><button onclick="document.getElementById('file').click()">Загрузить JSON</button><button onclick="exportJson()" id="btnExport">Экспорт JSON</button></div>
+  <input id="file" type="file" accept="application/json" style="display:none" onchange="importJson(this.files[0])">
+  <p class="muted">Формат: {name, nodes:[{node_id,kind,capacity,uplink,layer,pos_x,pos_y}], links:[{src,dst,capacity}], subscribers:[{cust_id,node_id,contract_min,demand_max}]}</p>
+  <h2>Тарифы → полоса, Мбит/с</h2>
+  <table id="bands"><thead><tr><th>Тариф</th><th class="num">Абон. плата</th><th class="num">Договор ≥</th><th class="num">Запрос ≤</th></tr></thead><tbody></tbody></table>
+</section>
+
+<section class="center">
+  <div class="legend"><span><i style="background:#2b6cb0"></i>шлюз (→ Интернет)</span><span><i style="background:#718096"></i>транзитный узел</span><span><i style="background:#2f855a"></i>узел доступа</span><span><i style="background:#ed8936;border-radius:50%"></i>абонент</span><span>линии: <i style="background:#9ae6b4"></i>&lt;60% <i style="background:#f6e05e"></i>60–90% <i style="background:#fc8181"></i>&gt;90% загрузки</span><span class="muted">Подписи: поток / ёмкость, Мбит/с. Узлы можно перетаскивать.</span></div>
+  <div id="graph"></div>
+</section>
+
+<section class="panel">
+  <h2>Расчёт оценки</h2>
+  <label><input type="checkbox" id="capDemand" checked> ограничивать поток абонента его запросом (demand_max)</label>
+  <div class="row" style="margin-top:8px"><button class="primary" id="btnEst" onclick="runEstimate()">Рассчитать</button></div>
+  <div class="status" id="estStatus"></div>
+  <div class="kpi" id="kpi" style="margin-top:8px"></div>
+  <details style="margin-top:8px" open><summary>По абонентам</summary><table id="subsTbl"><thead><tr><th>#</th><th>Абонент</th><th>Узел</th><th class="num">Договор</th><th class="num">Запрос</th><th class="num">Оптим.</th><th class="num">Реал. поток</th></tr></thead><tbody></tbody></table></details>
+  <details style="margin-top:8px"><summary>История расчётов</summary><table id="histTbl"><thead><tr><th>Когда</th><th>Статус</th><th class="num">Оптим.</th><th class="num">Реал.</th><th class="num">Σ поток</th><th class="num">мс</th></tr></thead><tbody></tbody></table></details>
+
+  <h2>Выбранный элемент</h2>
+  <div id="editor" class="muted">Кликните узел, линию или абонента на графе.</div>
+
+  <h2>Добавить</h2>
+  <details><summary>Узел</summary>
+    <div class="row"><label>ID<input id="nId" type="number"></label><label>Тип<select id="nKind"><option value="core">транзитный</option><option value="edge">доступа</option><option value="gateway">шлюз</option></select></label><label>Мощность<input id="nCap" type="number" value="8000"></label></div>
+    <button onclick="addNode()" style="margin-top:6px">Добавить узел</button></details>
+  <details><summary>Линия</summary>
+    <div class="row"><label>Из<input id="lSrc" type="number"></label><label>В<input id="lDst" type="number"></label><label>Ёмкость<input id="lCap" type="number" value="2000"></label></div>
+    <button onclick="addLink()" style="margin-top:6px">Добавить линию</button></details>
+  <details><summary>Абонент (поиск в cust)</summary>
+    <label>Имя или cust_id<input id="sQ" type="text" oninput="searchCust()"></label>
+    <select id="sPick" size="4" style="width:100%;margin-top:4px"></select>
+    <div class="row"><label>Узел доступа<input id="sNode" type="number"></label><label>Договор ≥<input id="sMin" type="number"></label><label>Запрос ≤<input id="sMax" type="number"></label></div>
+    <button onclick="addSub()" style="margin-top:6px">Подключить</button></details>
+</section>
+</main>
+
+<script>
+const api = async (url, opt={}) => { const r = await fetch(url, {headers:{'Content-Type':'application/json'}, ...opt}); if(!r.ok){ throw new Error((await r.json()).detail || r.statusText);} return r.json(); };
+let topoId = null, data = null, est = null, network = null, nodesDS, edgesDS, selected=null;
+const fmt = v => v==null ? '—' : (Math.round(v*100)/100).toLocaleString('ru-RU');
+const kindColor = {gateway:'#2b6cb0', core:'#718096', edge:'#2f855a'};
+const kindName = {gateway:'шлюз', core:'транзитный', edge:'узел доступа'};
+
+async function loadList(){
+  const list = await api('/api/topologies');
+  const el = document.getElementById('topoList');
+  el.innerHTML = list.length ? '' : '<p class="muted">Пока нет сетей. Сгенерируйте или загрузите JSON.</p>';
+  for(const t of list){
+    const d = document.createElement('div'); d.className='topo'+(t.topo_id===topoId?' active':'');
+    const le = t.last_estimate;
+    d.innerHTML = `<b>#${t.topo_id} ${t.name}</b><small>${t.n_nodes} узлов · ${t.n_links} линий · ${t.n_subscribers} абон.${le&&le.optimistic!=null?` · опт ${fmt(+le.optimistic)} / реал ${fmt(+le.realistic)}`:''}</small>`;
+    d.onclick = () => openTopo(t.topo_id);
+    el.appendChild(d);
+  }
+}
+async function loadBands(){
+  const b = await api('/api/tariff_bands');
+  document.querySelector('#bands tbody').innerHTML = b.map(r=>`<tr><td>${r.tariff}</td><td class="num">${fmt(r.month_fee)}</td><td class="num">${fmt(r.contract_min)}</td><td class="num">${fmt(r.demand_max)}</td></tr>`).join('');
+}
+async function generate(){
+  const seed = document.getElementById('gSeed').value;
+  const body = {name: gName.value, n_nodes:+gNodes.value, n_gateways:+gGw.value, n_subscribers:+gSubs.value, target_degree:+gDeg.value, seed: seed===''?null:+seed, cust_filter: gFilter.value||null};
+  try{ const d = await api('/api/topologies/generate',{method:'POST',body:JSON.stringify(body)}); await loadList(); openTopo(d.topology.topo_id); }catch(e){ alert(e.message); }
+}
+async function importJson(f){
+  if(!f) return; const txt = await f.text();
+  try{ const d = await api('/api/topologies/import',{method:'POST',body:txt}); await loadList(); openTopo(d.topology.topo_id);}catch(e){alert('Импорт: '+e.message);}
+  document.getElementById('file').value='';
+}
+function exportJson(){
+  if(!data) return;
+  const out = {name:data.topology.name, nodes:data.nodes.map(({node_id,kind,capacity,uplink,layer,pos_x,pos_y})=>({node_id,kind,capacity,uplink,layer,pos_x,pos_y})), links:data.links.map(({src,dst,capacity})=>({src,dst,capacity})), subscribers:data.subscribers.map(({cust_id,node_id,contract_min,demand_max})=>({cust_id,node_id,contract_min,demand_max}))};
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:'application/json'})); a.download=`topology_${topoId}.json`; a.click();
+}
+async function openTopo(id){
+  topoId = id; est = null; selected=null;
+  data = await api('/api/topologies/'+id);
+  document.title = `#${id} ${data.topology.name} — СПД`;
+  renderGraph(); renderResults(); renderEditor(); loadHistory(); loadList();
+  const p = data.topology.params||{}; document.getElementById('dbinfo').textContent = p.degree ? `средняя степень ${p.degree.avg.toFixed(2)}, распределение ${JSON.stringify(p.degree.hist)}` : '';
+}
+function renderGraph(){
+  const nodes = [], edges = [];
+  for(const n of data.nodes){
+    const load = est && est.node_load ? est.node_load[n.node_id] : null;
+    nodes.push({id:'n'+n.node_id, label:`${n.node_id}\nS=${fmt(n.capacity)}${load!=null?`\n${fmt(load)}`:''}`, shape:'box', color:{background:kindColor[n.kind],border:kindColor[n.kind]}, font:{color:'#fff',size:12,multi:false}, x:n.pos_x, y:n.pos_y, fixed:false, ref:{type:'node',id:n.node_id}});
+    if(n.kind==='gateway'){ nodes.push({id:'inet'+n.node_id,label:'Internet',shape:'database',color:{background:'#e2e8f0',border:'#a0aec0'},x:n.pos_x-180,y:n.pos_y,font:{size:11}}); edges.push({id:'up'+n.node_id,from:'inet'+n.node_id,to:'n'+n.node_id,label:n.uplink!=null?`uplink ${fmt(n.uplink)}`:'',dashes:true,color:{color:'#a0aec0'},font:{size:10,align:'top'},arrows:'to'}); }
+  }
+  const perNode = {};
+  for(const s of data.subscribers){
+    const n = data.nodes.find(x=>x.node_id===s.node_id); if(!n) continue;
+    const i = (perNode[s.node_id] = (perNode[s.node_id]||0)+1);
+    const cnt = data.subscribers.filter(x=>x.node_id===s.node_id).length;
+    const flow = est && est.sub_flows ? est.sub_flows[s.sub_id] : null;
+    nodes.push({id:'s'+s.sub_id,label:`${s.cname}\n${s.tariff}${flow!=null?`\n${fmt(flow)}`:''}`,shape:'dot',size:9,color:{background:'#ed8936',border:'#c05621'},font:{size:10},x:n.pos_x+200,y:n.pos_y+(i-(cnt+1)/2)*48,ref:{type:'sub',id:s.sub_id}});
+    edges.push({id:'se'+s.sub_id,from:'n'+s.node_id,to:'s'+s.sub_id,label:flow!=null?`${fmt(flow)}`:`≥${fmt(s.contract_min)}`,font:{size:9,align:'top'},color:{color:'#ed8936'},width:1,arrows:'to',ref:{type:'sub',id:s.sub_id}});
+  }
+  for(const l of data.links){
+    const f = est && est.link_flows ? est.link_flows[l.link_id] : null;
+    const u = f!=null && l.capacity>0 ? f/l.capacity : null;
+    const col = u==null ? '#4a5568' : u>0.9 ? '#e53e3e' : u>0.6 ? '#d69e2e' : '#38a169';
+    edges.push({id:'l'+l.link_id,from:'n'+l.src,to:'n'+l.dst,label:f!=null?`${fmt(f)} / ${fmt(l.capacity)}`:`${fmt(l.capacity)}`,arrows:'to',color:{color:col},width:u==null?1.5:1+4*Math.min(u,1),font:{size:10,align:'horizontal',background:'#fff'},ref:{type:'link',id:l.link_id}});
+  }
+  nodesDS = new vis.DataSet(nodes); edgesDS = new vis.DataSet(edges);
+  if(network) network.destroy();
+  network = new vis.Network(document.getElementById('graph'), {nodes:nodesDS, edges:edgesDS}, {physics:false, interaction:{hover:true,multiselect:false}, edges:{smooth:{type:'cubicBezier',roundness:.25}}});
+  network.on('click', p => {
+    let ref=null;
+    if(p.nodes.length){ ref = nodesDS.get(p.nodes[0]).ref; } else if(p.edges.length){ ref = edgesDS.get(p.edges[0]).ref; }
+    selected = ref||null; renderEditor();
+  });
+  network.on('dragEnd', async p => {
+    for(const id of p.nodes){ const nd = nodesDS.get(id); if(nd.ref&&nd.ref.type==='node'){ const pos = network.getPositions([id])[id]; const n=data.nodes.find(x=>x.node_id===nd.ref.id); n.pos_x=pos.x; n.pos_y=pos.y; await api(`/api/topologies/${topoId}/nodes/${nd.ref.id}`,{method:'PATCH',body:JSON.stringify({pos_x:pos.x,pos_y:pos.y})}); } }
+  });
+  network.fit();
+}
+function renderEditor(){
+  const el = document.getElementById('editor');
+  if(!selected){ el.innerHTML='<span class="muted">Кликните узел, линию или абонента на графе.</span>'; return; }
+  if(selected.type==='node'){
+    const n = data.nodes.find(x=>x.node_id===selected.id);
+    const load = est&&est.node_load?est.node_load[n.node_id]:null;
+    el.innerHTML = `<b>Узел ${n.node_id}</b> <span class="chip">${kindName[n.kind]}</span>${load!=null?`<div class="muted">загрузка при реал. оценке: ${fmt(load)} / ${fmt(n.capacity)}</div>`:''}
+      <label>Тип<select id="eKind"><option value="gateway">шлюз</option><option value="core">транзитный</option><option value="edge">узел доступа</option></select></label>
+      <label>Мощность S<sub>k</sub>, Мбит/с<input id="eCap" type="number" value="${n.capacity}"></label>
+      <label>Канал в Интернет (только для шлюза)<input id="eUp" type="number" value="${n.uplink??''}"></label>
+      <div class="row" style="margin-top:8px"><button class="primary" onclick="saveNode(${n.node_id})">Сохранить</button><button class="danger" onclick="delNode(${n.node_id})">Удалить узел</button></div>`;
+    document.getElementById('eKind').value=n.kind;
+  } else if(selected.type==='link'){
+    const l = data.links.find(x=>x.link_id===selected.id);
+    const f = est&&est.link_flows?est.link_flows[l.link_id]:null;
+    el.innerHTML = `<b>Линия ${l.src} → ${l.dst}</b>${f!=null?`<div class="muted">поток при реал. оценке: ${fmt(f)} (${Math.round(100*f/l.capacity)}%)</div>`:''}
+      <label>Пропускная способность c<sub>ij</sub>, Мбит/с<input id="eLCap" type="number" value="${l.capacity}"></label>
+      <div class="row" style="margin-top:8px"><button class="primary" onclick="saveLink(${l.link_id})">Сохранить</button><button class="danger" onclick="delLink(${l.link_id})">Удалить линию</button></div>`;
+  } else {
+    const s = data.subscribers.find(x=>x.sub_id===selected.id);
+    const o = est&&est.optimistic_per_sub?est.optimistic_per_sub[s.sub_id]:null, f = est&&est.sub_flows?est.sub_flows[s.sub_id]:null;
+    el.innerHTML = `<b>${s.cname}</b> <span class="chip">${s.tariff}</span><div class="muted">cust_id ${s.cust_id} · ${s.gender} · ${s.origin} · ${s.c_age} лет</div>${o!=null?`<div class="muted">оптимистическая: ${fmt(o)} · реалистический поток: ${fmt(f)}</div>`:''}
+      <label>Узел доступа<input id="eSNode" type="number" value="${s.node_id}"></label>
+      <div class="row"><label>Договор: x ≥<input id="eSMin" type="number" value="${s.contract_min}"></label><label>Запрос: x ≤<input id="eSMax" type="number" value="${s.demand_max}"></label></div>
+      <div class="row" style="margin-top:8px"><button class="primary" onclick="saveSub(${s.sub_id})">Сохранить</button><button class="danger" onclick="delSub(${s.sub_id})">Отключить</button></div>`;
+  }
+}
+const reload = async () => { const keep=selected; await openTopo(topoId); selected=keep; renderEditor(); };
+async function saveNode(id){ try{ await api(`/api/topologies/${topoId}/nodes/${id}`,{method:'PATCH',body:JSON.stringify({kind:eKind.value,capacity:+eCap.value,uplink:eUp.value===''?null:+eUp.value})}); reload(); }catch(e){alert(e.message)} }
+async function delNode(id){ if(!confirm(`Удалить узел ${id} вместе с его линиями и абонентами?`)) return; await api(`/api/topologies/${topoId}/nodes/${id}`,{method:'DELETE'}); selected=null; reload(); }
+async function saveLink(id){ await api(`/api/topologies/${topoId}/links/${id}`,{method:'PATCH',body:JSON.stringify({capacity:+eLCap.value})}); reload(); }
+async function delLink(id){ await api(`/api/topologies/${topoId}/links/${id}`,{method:'DELETE'}); selected=null; reload(); }
+async function saveSub(id){ try{ await api(`/api/topologies/${topoId}/subscribers/${id}`,{method:'PATCH',body:JSON.stringify({node_id:+eSNode.value,contract_min:+eSMin.value,demand_max:+eSMax.value})}); reload(); }catch(e){alert(e.message)} }
+async function delSub(id){ await api(`/api/topologies/${topoId}/subscribers/${id}`,{method:'DELETE'}); selected=null; reload(); }
+async function addNode(){ if(!topoId) return; const id=+nId.value||Math.max(0,...data.nodes.map(n=>n.node_id))+1; const last=data.nodes[data.nodes.length-1]||{pos_x:0,pos_y:0,layer:0};
+  try{ await api(`/api/topologies/${topoId}/nodes`,{method:'POST',body:JSON.stringify({node_id:id,kind:nKind.value,capacity:+nCap.value,uplink:nKind.value==='gateway'?10000:null,layer:last.layer,pos_x:last.pos_x,pos_y:last.pos_y+140})}); reload(); }catch(e){alert(e.message)} }
+async function addLink(){ if(!topoId) return; try{ await api(`/api/topologies/${topoId}/links`,{method:'POST',body:JSON.stringify({src:+lSrc.value,dst:+lDst.value,capacity:+lCap.value})}); reload(); }catch(e){alert(e.message)} }
+let custRows=[];
+async function searchCust(){ custRows = await api('/api/cust/search?q='+encodeURIComponent(sQ.value)); sPick.innerHTML = custRows.map(c=>`<option value="${c.cust_id}">${c.cust_id} · ${c.cname} · ${c.origin} · ${c.tariff} (${c.contract_min}/${c.demand_max})</option>`).join(''); }
+sPick.onchange = () => { const c = custRows.find(x=>x.cust_id==sPick.value); if(c){ sMin.value=c.contract_min; sMax.value=c.demand_max; } };
+async function addSub(){ if(!topoId||!sPick.value) return; try{ await api(`/api/topologies/${topoId}/subscribers`,{method:'POST',body:JSON.stringify({cust_id:+sPick.value,node_id:+sNode.value,contract_min:+sMin.value,demand_max:+sMax.value})}); reload(); }catch(e){alert(e.message)} }
+
+async function runEstimate(){
+  if(!topoId) return; const b=document.getElementById('btnEst'); b.disabled=true; estStatus.textContent='Решаем задачи ЛП…';
+  try{ est = await api(`/api/topologies/${topoId}/estimate`,{method:'POST',body:JSON.stringify({use_demand_cap:capDemand.checked,save:true})}); }
+  catch(e){ estStatus.innerHTML='<span class="bad">'+e.message+'</span>'; b.disabled=false; return; }
+  b.disabled=false; renderGraph(); renderResults(); renderEditor(); loadHistory(); loadList();
+}
+function renderResults(){
+  const k = document.getElementById('kpi'), st=document.getElementById('estStatus'), tb=document.querySelector('#subsTbl tbody');
+  if(!est){ k.innerHTML=''; st.textContent=''; tb.innerHTML = data ? data.subscribers.map((s,i)=>`<tr><td>${i+1}</td><td>${s.cname} <span class="chip">${s.tariff}</span></td><td>${s.node_id}</td><td class="num">${fmt(s.contract_min)}</td><td class="num">${fmt(s.demand_max)}</td><td class="num">—</td><td class="num">—</td></tr>`).join('') : ''; return; }
+  if(est.status!=='ok'){ st.innerHTML=`<span class="bad">${est.message||est.status}</span>`; k.innerHTML=''; return; }
+  st.innerHTML = `<span class="ok">Решено ${est.n_subscribers+2} задач ЛП (${est.n_vars} переменных) за ${est.duration_ms} мс</span>`;
+  const bn = data.subscribers.find(s=>s.sub_id===est.optimistic_bottleneck_sub);
+  k.innerHTML = `<div><span>Оптимистическая: min<sub>ab</sub> max x<sub>ab</sub></span><b>${fmt(est.optimistic)}</b><span>узкое место: ${bn?bn.cname:'—'}</span></div>
+    <div><span>Реалистическая: max v, x<sub>ab</sub> ≥ v</span><b>${fmt(est.realistic)}</b><span>гарантировано каждому, Мбит/с</span></div>
+    <div><span>Суммарный поток абонентам</span><b>${fmt(est.total_flow)}</b><span>Мбит/с при реал. решении</span></div>
+    <div><span>Абонентов / линий</span><b>${est.n_subscribers} / ${est.n_links}</b><span>${est.use_demand_cap?'с учётом запроса':'без ограничения запросом'}</span></div>`;
+  tb.innerHTML = data.subscribers.map((s,i)=>`<tr${s.sub_id===est.optimistic_bottleneck_sub?' style="background:#fff5f5"':''}><td>${i+1}</td><td>${s.cname} <span class="chip">${s.tariff}</span></td><td>${s.node_id}</td><td class="num">${fmt(s.contract_min)}</td><td class="num">${fmt(s.demand_max)}</td><td class="num">${fmt(est.optimistic_per_sub[s.sub_id])}</td><td class="num">${fmt(est.sub_flows[s.sub_id])}</td></tr>`).join('');
+}
+async function loadHistory(){
+  const h = await api(`/api/topologies/${topoId}/estimates`);
+  document.querySelector('#histTbl tbody').innerHTML = h.map(r=>`<tr><td>${new Date(r.computed_at).toLocaleString('ru-RU')}</td><td>${r.status}${r.use_demand_cap==='false'?' <span class="chip">без запроса</span>':''}</td><td class="num">${fmt(r.optimistic)}</td><td class="num">${fmt(r.realistic)}</td><td class="num">${fmt(r.total_flow)}</td><td class="num">${r.duration_ms}</td></tr>`).join('');
+}
+loadBands(); loadList().then(async()=>{ const l=await api('/api/topologies'); if(l.length) openTopo(l[0].topo_id); });
+</script>
+</body>
+</html>

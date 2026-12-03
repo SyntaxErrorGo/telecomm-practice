@@ -1,0 +1,10 @@
+# окружения и зависимости
+netcap/.venv/
+netcap-node/node_modules/
+__pycache__/
+*.pyc
+# исходные данные курса (большие файлы, скачиваются с Яндекс.Диска)
+*.sql.gz
+telecomm_source_data_*.sql
+*.mp4
+.claude/

@@ -1,0 +1,106 @@
+Timing is on.
+NOTICE:  generate_calls (50000): 70163 ms
+CALL
+Time: 70169.182 ms (01:10.169)
+NOTICE:  generate_calls_2 (50000): 69309 ms
+CALL
+Time: 69312.841 ms (01:09.313)
+NOTICE:  generate_calls (100000): 135897 ms
+CALL
+Time: 135899.880 ms (02:15.900)
+NOTICE:  generate_calls_2 (100000): 137015 ms
+CALL
+Time: 137019.090 ms (02:17.019)
+NOTICE:  Count = 25893
+NOTICE:  generate_calls_3 (50000): 9516 ms
+CALL
+Time: 9521.016 ms (00:09.521)
+NOTICE:  Count = 25893
+NOTICE:  generate_calls_3 (100000): 19362 ms
+CALL
+Time: 19364.208 ms (00:19.364)
+NOTICE:  Count = 25893
+NOTICE:  generate_calls_3 (200000): 37681 ms
+CALL
+Time: 37685.060 ms (00:37.685)
+NOTICE:  Count = 25893
+NOTICE:  generate_calls_3 (500000): 96183 ms
+CALL
+Time: 96189.450 ms (01:36.189)
+NOTICE:  Count = 25893
+NOTICE:  generate_calls_3 (1000000): 193379 ms
+CALL
+Time: 193384.634 ms (03:13.385)
+NOTICE:  generate_calls_4 (50000): 744 ms
+CALL
+Time: 752.989 ms
+NOTICE:  generate_calls_4 (100000): 854 ms
+CALL
+Time: 859.000 ms
+ERROR:  more than one row returned by a subquery used as an expression
+CONTEXT:  SQL statement "INSERT INTO calls (tmp_number, cust_from, cust_to, call_time, duration)
+    SELECT g,
+           (SELECT cust_id FROM cust_numrow WHERE cust_row = (floor(random() * n_cust) + 1)::int),
+           (SELECT cust_id FROM cust_numrow WHERE cust_row = (floor(random() * n_cust) + 1)::int),
+           '2022-01-01'::timestamp + INTERVAL '1 sec' * (random() * 41817600),
+           (random() * 25 + 1)::int
+      FROM generate_series(1, number_calls) AS g"
+PL/pgSQL function generate_calls_4(integer) line 6 at SQL statement
+SQL statement "CALL generate_calls_4(200000)"
+PL/pgSQL function measure_generation(text,integer) line 8 at EXECUTE
+Time: 14.570 ms
+CREATE VIEW
+Timing is on.
+ calls 
+-------
+     0
+(1 row)
+
+Time: 0.416 ms
+                                                            QUERY PLAN                                                             
+-----------------------------------------------------------------------------------------------------------------------------------
+ Hash Left Join  (cost=147.41..1572.62 rows=25893 width=112) (actual time=0.053..11.805 rows=25893 loops=1)
+   Hash Cond: (c.cust_id = i.cust_id)
+   ->  Hash Left Join  (cost=74.26..784.16 rows=25893 width=68) (actual time=0.037..6.286 rows=25893 loops=1)
+         Hash Cond: (c.cust_id = o.cust_id)
+         ->  Hash Join  (cost=1.07..642.99 rows=25893 width=52) (actual time=0.024..4.767 rows=25893 loops=1)
+               Hash Cond: ((c.tariff)::text = (t.tariff)::text)
+               ->  Seq Scan on cust c  (cost=0.00..477.93 rows=25893 width=16) (actual time=0.002..0.858 rows=25893 loops=1)
+               ->  Hash  (cost=1.03..1.03 rows=3 width=552) (actual time=0.010..0.010 rows=3 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                     ->  Seq Scan on tariffs t  (cost=0.00..1.03 rows=3 width=552) (actual time=0.002..0.003 rows=3 loops=1)
+         ->  Hash  (cost=58.04..58.04 rows=1212 width=20) (actual time=0.006..0.007 rows=0 loops=1)
+               Buckets: 2048  Batches: 1  Memory Usage: 16kB
+               ->  Subquery Scan on o  (cost=33.80..58.04 rows=1212 width=20) (actual time=0.005..0.006 rows=0 loops=1)
+                     ->  HashAggregate  (cost=33.80..45.92 rows=1212 width=20) (actual time=0.005..0.006 rows=0 loops=1)
+                           Group Key: calls.cust_from
+                           Batches: 1  Memory Usage: 73kB
+                           ->  Seq Scan on calls  (cost=0.00..23.60 rows=1360 width=8) (actual time=0.001..0.001 rows=0 loops=1)
+   ->  Hash  (cost=58.02..58.02 rows=1211 width=20) (actual time=0.003..0.003 rows=0 loops=1)
+         Buckets: 2048  Batches: 1  Memory Usage: 16kB
+         ->  Subquery Scan on i  (cost=33.80..58.02 rows=1211 width=20) (actual time=0.003..0.003 rows=0 loops=1)
+               ->  HashAggregate  (cost=33.80..45.91 rows=1211 width=20) (actual time=0.002..0.003 rows=0 loops=1)
+                     Group Key: calls_1.cust_to
+                     Batches: 1  Memory Usage: 73kB
+                     ->  Seq Scan on calls calls_1  (cost=0.00..23.60 rows=1360 width=8) (actual time=0.000..0.000 rows=0 loops=1)
+ Planning Time: 0.857 ms
+ Execution Time: 12.481 ms
+(26 rows)
+
+Time: 14.068 ms
+ cust_id |  cname   | tariff | calls_out | calls_in | minutes_out | minutes_in | avg_duration_out | month_cost 
+---------+----------+--------+-----------+----------+-------------+------------+------------------+------------
+   28282 | Aala     | Maxi   |         0 |        0 |           0 |          0 |                  |     500.00
+   28283 | Aaleahya | Mini   |         0 |        0 |           0 |          0 |                  |       0.00
+   28284 | Aaleyah  | Mini   |         0 |        0 |           0 |          0 |                  |       0.00
+   28285 | Aalijah  | Middle |         0 |        0 |           0 |          0 |                  |     200.00
+   28286 | Aaliyah  | Mini   |         0 |        0 |           0 |          0 |                  |       0.00
+   28287 | Aaliyah  | Middle |         0 |        0 |           0 |          0 |                  |     200.00
+   28288 | Aamori   | Mini   |         0 |        0 |           0 |          0 |                  |       0.00
+   28289 | Aanjay   | Mini   |         0 |        0 |           0 |          0 |                  |       0.00
+   28290 | Aaralyn  | Mini   |         0 |        0 |           0 |          0 |                  |       0.00
+   28281 | Aahan    | Middle |         0 |        0 |           0 |          0 |                  |     200.00
+(10 rows)
+
+Time: 12.419 ms
+Готово: results/

@@ -1,0 +1,284 @@
+{
+  "name": "Сеть с конспекта (узлы 1–14, абоненты 31–39)",
+  "nodes": [
+    {
+      "node_id": 1,
+      "kind": "gateway",
+      "capacity": 5000,
+      "uplink": 5000,
+      "layer": 0,
+      "pos_x": 0,
+      "pos_y": -140.0
+    },
+    {
+      "node_id": 2,
+      "kind": "gateway",
+      "capacity": 5000,
+      "uplink": 5000,
+      "layer": 0,
+      "pos_x": 0,
+      "pos_y": 0.0
+    },
+    {
+      "node_id": 3,
+      "kind": "gateway",
+      "capacity": 5000,
+      "uplink": 5000,
+      "layer": 0,
+      "pos_x": 0,
+      "pos_y": 140.0
+    },
+    {
+      "node_id": 4,
+      "kind": "core",
+      "capacity": 2000,
+      "uplink": null,
+      "layer": 1,
+      "pos_x": 220,
+      "pos_y": -210.0
+    },
+    {
+      "node_id": 5,
+      "kind": "core",
+      "capacity": 4000,
+      "uplink": null,
+      "layer": 1,
+      "pos_x": 220,
+      "pos_y": -70.0
+    },
+    {
+      "node_id": 6,
+      "kind": "core",
+      "capacity": 3000,
+      "uplink": null,
+      "layer": 1,
+      "pos_x": 220,
+      "pos_y": 70.0
+    },
+    {
+      "node_id": 7,
+      "kind": "core",
+      "capacity": 3000,
+      "uplink": null,
+      "layer": 1,
+      "pos_x": 220,
+      "pos_y": 210.0
+    },
+    {
+      "node_id": 8,
+      "kind": "core",
+      "capacity": 3000,
+      "uplink": null,
+      "layer": 2,
+      "pos_x": 440,
+      "pos_y": -210.0
+    },
+    {
+      "node_id": 9,
+      "kind": "core",
+      "capacity": 3000,
+      "uplink": null,
+      "layer": 2,
+      "pos_x": 440,
+      "pos_y": -70.0
+    },
+    {
+      "node_id": 10,
+      "kind": "core",
+      "capacity": 3000,
+      "uplink": null,
+      "layer": 2,
+      "pos_x": 440,
+      "pos_y": 70.0
+    },
+    {
+      "node_id": 11,
+      "kind": "core",
+      "capacity": 3000,
+      "uplink": null,
+      "layer": 2,
+      "pos_x": 440,
+      "pos_y": 210.0
+    },
+    {
+      "node_id": 12,
+      "kind": "edge",
+      "capacity": 3000,
+      "uplink": null,
+      "layer": 3,
+      "pos_x": 660,
+      "pos_y": -140.0
+    },
+    {
+      "node_id": 13,
+      "kind": "edge",
+      "capacity": 3000,
+      "uplink": null,
+      "layer": 3,
+      "pos_x": 660,
+      "pos_y": 0.0
+    },
+    {
+      "node_id": 14,
+      "kind": "edge",
+      "capacity": 3000,
+      "uplink": null,
+      "layer": 3,
+      "pos_x": 660,
+      "pos_y": 140.0
+    }
+  ],
+  "links": [
+    {
+      "src": 1,
+      "dst": 4,
+      "capacity": 1500
+    },
+    {
+      "src": 1,
+      "dst": 5,
+      "capacity": 1500
+    },
+    {
+      "src": 2,
+      "dst": 5,
+      "capacity": 1500
+    },
+    {
+      "src": 2,
+      "dst": 6,
+      "capacity": 1500
+    },
+    {
+      "src": 3,
+      "dst": 6,
+      "capacity": 1500
+    },
+    {
+      "src": 3,
+      "dst": 7,
+      "capacity": 1500
+    },
+    {
+      "src": 4,
+      "dst": 8,
+      "capacity": 1500
+    },
+    {
+      "src": 5,
+      "dst": 8,
+      "capacity": 1500
+    },
+    {
+      "src": 5,
+      "dst": 9,
+      "capacity": 1500
+    },
+    {
+      "src": 6,
+      "dst": 9,
+      "capacity": 1500
+    },
+    {
+      "src": 6,
+      "dst": 10,
+      "capacity": 1500
+    },
+    {
+      "src": 7,
+      "dst": 10,
+      "capacity": 1500
+    },
+    {
+      "src": 7,
+      "dst": 11,
+      "capacity": 1500
+    },
+    {
+      "src": 8,
+      "dst": 12,
+      "capacity": 1500
+    },
+    {
+      "src": 9,
+      "dst": 12,
+      "capacity": 1500
+    },
+    {
+      "src": 9,
+      "dst": 13,
+      "capacity": 1500
+    },
+    {
+      "src": 10,
+      "dst": 13,
+      "capacity": 1500
+    },
+    {
+      "src": 10,
+      "dst": 14,
+      "capacity": 1500
+    },
+    {
+      "src": 11,
+      "dst": 14,
+      "capacity": 1500
+    }
+  ],
+  "subscribers": [
+    {
+      "cust_id": 28281,
+      "node_id": 12,
+      "contract_min": 100,
+      "demand_max": 1000
+    },
+    {
+      "cust_id": 28282,
+      "node_id": 12,
+      "contract_min": 20,
+      "demand_max": 1000
+    },
+    {
+      "cust_id": 28283,
+      "node_id": 12,
+      "contract_min": 20,
+      "demand_max": 1000
+    },
+    {
+      "cust_id": 28284,
+      "node_id": 13,
+      "contract_min": 20,
+      "demand_max": 1000
+    },
+    {
+      "cust_id": 28285,
+      "node_id": 13,
+      "contract_min": 20,
+      "demand_max": 1000
+    },
+    {
+      "cust_id": 28286,
+      "node_id": 13,
+      "contract_min": 20,
+      "demand_max": 1000
+    },
+    {
+      "cust_id": 28287,
+      "node_id": 14,
+      "contract_min": 20,
+      "demand_max": 1000
+    },
+    {
+      "cust_id": 28288,
+      "node_id": 14,
+      "contract_min": 20,
+      "demand_max": 1000
+    },
+    {
+      "cust_id": 28289,
+      "node_id": 14,
+      "contract_min": 20,
+      "demand_max": 1000
+    }
+  ]
+}

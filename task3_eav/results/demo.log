@@ -1,0 +1,96 @@
+--- справочник атрибутов
+ attr_id |   attr_name   | data_type |       description        
+---------+---------------+-----------+--------------------------
+       1 | email         | text      | Электронная почта
+       2 | city          | text      | Город подключения
+       3 | device        | text      | Модель телефона
+       4 | credit_limit  | numeric   | Кредитный лимит, руб.
+       5 | contract_date | date      | Дата заключения договора
+       6 | is_vip        | bool      | VIP-статус
+(6 rows)
+
+--- значения в «длинном» виде для одного абонента
+ cust_id |   attr_name   | data_type |        value         
+---------+---------------+-----------+----------------------
+   28284 | city          | text      | Екатеринбург
+   28284 | contract_date | date      | 2018-07-08
+   28284 | credit_limit  | numeric   | 1500
+   28284 | email         | text      | aaleyah28284@mail.ru
+(4 rows)
+
+--- то же через CROSSTAB (несколько абонентов)
+ cust_id |  cname   | tariff |         email         |      city       |   device    | credit_limit | contract_date | is_vip 
+---------+----------+--------+-----------------------+-----------------+-------------+--------------+---------------+--------
+   28281 | Aahan    | Middle | aahan28281@mail.ru    | Санкт-Петербург |             |              | 2018-07-05    | 
+   28282 | Aala     | Maxi   | aala28282@mail.ru     | Казань          | Xiaomi 14   |              | 2018-07-06    | 
+   28283 | Aaleahya | Mini   | aaleahya28283@mail.ru | Новосибирск     | Pixel 8     |              | 2018-07-07    | 
+   28284 | Aaleyah  | Mini   | aaleyah28284@mail.ru  | Екатеринбург    |             | 1500         | 2018-07-08    | 
+   28285 | Aalijah  | Middle | aalijah28285@mail.ru  | Москва          | iPhone 15   |              | 2018-07-09    | 
+   28286 | Aaliyah  | Mini   | aaliyah28286@mail.ru  | Санкт-Петербург | Samsung S24 |              | 2018-07-10    | 
+   28287 | Aaliyah  | Middle | aaliyah28287@mail.ru  | Казань          |             |              | 2018-07-11    | 
+   28288 | Aamori   | Mini   | aamori28288@mail.ru   | Новосибирск     | Pixel 8     | 2500         | 2018-07-12    | 
+   28289 | Aanjay   | Mini   | aanjay28289@mail.ru   | Екатеринбург    | Huawei P60  |              | 2018-07-13    | 
+   28290 | Aaralyn  | Mini   | aaralyn28290@mail.ru  | Москва          |             |              | 2018-07-14    | 
+   28291 | Aaric    | Middle | aaric28291@mail.ru    | Санкт-Петербург | Samsung S24 |              | 2018-07-15    | 
+   28292 | Aarika   | Middle | aarika28292@mail.ru   | Казань          | Xiaomi 14   | 1000         | 2018-07-16    | 
+(12 rows)
+
+--- добавление нового атрибута и значения «на лету»
+NOTICE:  Атрибут "sim_type" (text) добавлен
+CALL
+CALL
+CALL
+ cust_id |   attr_name   | data_type |        value         
+---------+---------------+-----------+----------------------
+   28284 | city          | text      | Екатеринбург
+   28284 | contract_date | date      | 2018-07-08
+   28284 | credit_limit  | numeric   | 1500
+   28284 | email         | text      | aaleyah28284@mail.ru
+   28284 | sim_type      | text      | eSIM
+(5 rows)
+
+--- контроль типа: неверное значение даты
+ERROR:  invalid input syntax for type date: "не дата"
+CONTEXT:  SQL statement "INSERT INTO eav_value(cust_id, attr_id, value_text, value_num, value_date, value_bool)
+    VALUES (p_cust, a.attr_id,
+            CASE WHEN a.data_type = 'text' THEN p_value END,
+            CASE WHEN a.data_type IN ('int','numeric') THEN p_value::numeric END,
+            CASE WHEN a.data_type = 'date' THEN p_value::date END,
+            CASE WHEN a.data_type = 'bool' THEN p_value::boolean END)
+    ON CONFLICT (cust_id, attr_id) DO UPDATE
+       SET value_text = EXCLUDED.value_text, value_num = EXCLUDED.value_num,
+           value_date = EXCLUDED.value_date, value_bool = EXCLUDED.value_bool,
+           updated_at = now()"
+PL/pgSQL function eav_set_value(integer,text,text) line 12 at SQL statement
+--- аналитика по атрибуту: абоненты по городам и тарифам
+      city       | tariff | count 
+-----------------+--------+-------
+ Екатеринбург    | Maxi   |   106
+ Екатеринбург    | Middle |   191
+ Екатеринбург    | Mini   |   103
+ Казань          | Maxi   |   106
+ Казань          | Middle |   198
+ Казань          | Mini   |    96
+ Москва          | Maxi   |    96
+ Москва          | Middle |   201
+ Москва          | Mini   |   103
+ Новосибирск     | Maxi   |   113
+ Новосибирск     | Middle |   187
+ Новосибирск     | Mini   |   100
+ Санкт-Петербург | Maxi   |   113
+ Санкт-Петербург | Middle |   190
+ Санкт-Петербург | Mini   |    97
+(15 rows)
+
+--- заполненность атрибутов
+   attr_name   | filled 
+---------------+--------
+ email         |   2000
+ contract_date |   2000
+ city          |   2000
+ device        |   1333
+ credit_limit  |    500
+ is_vip        |     80
+ sim_type      |      1
+(7 rows)
+

@@ -1,0 +1,22 @@
+# Управление системами телекоммуникаций — практические задания 2026
+
+База данных для всех заданий — `telecomm` (дамп `telecomm_source_data_2026.sql`: абоненты `cust`,
+тарифы `tariffs`, пустая таблица звонков `calls`, процедуры генерации звонков). БД поднята в Docker:
+
+```bash
+docker run -d --name telecomm_pg -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=telecomm \
+  -p 127.0.0.1:5433:5432 postgres:16-alpine
+docker exec -i telecomm_pg psql -U postgres -d telecomm < telecomm_source_data_2026.sql
+```
+
+| Папка | Задание | Как смотреть |
+|---|---|---|
+| [`task1_calls_stats/`](task1_calls_stats/) | 1. Время генерации звонков (50 тыс … 1 млн) и итоговые показатели абонентов | `./run.sh`, результаты в `results/` |
+| [`task2_payments_balance/`](task2_payments_balance/) | 2. Таблица платежей, процедура `balance_calc` | `./run.sh` → `results/demo.log` |
+| [`task3_eav/`](task3_eav/) | 3. Шаблон EAV, процедуры, представление CROSSTAB | `./run.sh` → `results/demo.log` |
+| [`task4_variation_series/`](task4_variation_series/) | 4. Вариационные ряды (origin, возраст, длительность звонка) | `./run.sh` → `results/demo.log` |
+| [`netcap/`](netcap/) | 5. Приложение оценки пропускной способности СПД — вариант 1 (Python, FastAPI, SciPy) | `./run.sh` → http://127.0.0.1:8077 |
+| [`netcap-node/`](netcap-node/) | 5. То же — вариант 2 (Node.js, Express, симплекс на JS, D3) | `npm start` → http://127.0.0.1:8078 |
+
+Порядок: задание 1 заполняет `calls`, от него зависят задания 2 и 4. Задания 3 и 5 независимы.
+Отчёт по заданию 5 и декларации об ИИ — в `netcap/docs/` и `netcap-node/docs/`.

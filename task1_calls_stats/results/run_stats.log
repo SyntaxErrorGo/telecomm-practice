@@ -1,0 +1,52 @@
+Timing is on.
+CALL
+Time: 70169.182 ms (01:10.169)
+CALL
+Time: 69312.841 ms (01:09.313)
+CALL
+Time: 135899.880 ms (02:15.900)
+CALL
+Time: 137019.090 ms (02:17.019)
+CALL
+Time: 9521.016 ms (00:09.521)
+CALL
+Time: 19364.208 ms (00:19.364)
+CALL
+Time: 37685.060 ms (00:37.685)
+CALL
+Time: 96189.450 ms (01:36.189)
+CALL
+Time: 193384.634 ms (03:13.385)
+CALL
+Time: 752.989 ms
+CALL
+Time: 859.000 ms
+Time: 14.570 ms
+NOTICE:  generate_calls_4 (50000): 838 ms
+CALL
+NOTICE:  generate_calls_4 (100000): 1633 ms
+CALL
+NOTICE:  generate_calls_4 (200000): 3292 ms
+CALL
+CALL
+NOTICE:  generate_calls_4 (500000): 8130 ms
+CALL
+NOTICE:  generate_calls_4 (1000000): 16067 ms
+    proc_name     | n_calls | elapsed_ms | per_call_us | runs 
+------------------+---------+------------+-------------+------
+ generate_calls   |   50000 |      70164 |      1403.3 |    1
+ generate_calls   |  100000 |     135897 |      1359.0 |    1
+ generate_calls_2 |   50000 |      69309 |      1386.2 |    1
+ generate_calls_2 |  100000 |     137015 |      1370.2 |    1
+ generate_calls_3 |   50000 |       9516 |       190.3 |    1
+ generate_calls_3 |  100000 |      19362 |       193.6 |    1
+ generate_calls_3 |  200000 |      37681 |       188.4 |    1
+ generate_calls_3 |  500000 |      96183 |       192.4 |    1
+ generate_calls_3 | 1000000 |     193379 |       193.4 |    1
+ generate_calls_4 |   50000 |        838 |        16.8 |    1
+ generate_calls_4 |  100000 |       1633 |        16.3 |    1
+ generate_calls_4 |  200000 |       3292 |        16.5 |    1
+ generate_calls_4 |  500000 |       8130 |        16.3 |    1
+ generate_calls_4 | 1000000 |      16067 |        16.1 |    1
+(14 rows)
+
