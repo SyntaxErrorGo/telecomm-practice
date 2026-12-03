@@ -16,7 +16,7 @@ docker exec -i telecomm_pg psql -U postgres -d telecomm < telecomm_source_data_2
 | [`task3_eav/`](task3_eav/) | 3. Шаблон EAV, процедуры, представление CROSSTAB | `./run.sh` → `results/demo.log` |
 | [`task4_variation_series/`](task4_variation_series/) | 4. Вариационные ряды (origin, возраст, длительность звонка) | `./run.sh` → `results/demo.log` |
 | [`netcap/`](netcap/) | 5. Приложение оценки пропускной способности СПД — вариант 1 (Python, FastAPI, SciPy) | `./run.sh` → http://127.0.0.1:8077 |
-| [`netcap-node/`](netcap-node/) | 5. То же — вариант 2 (Node.js, Express, симплекс на JS, D3) | `npm start` → http://127.0.0.1:8078 |
+| [telecomm-netcap](https://github.com/SyntaxErrorGo/telecomm-netcap) | 5. Второй вариант приложения (Node.js, Express, симплекс на JS, D3) — отдельный репозиторий | `npm start` → http://127.0.0.1:8078 |
 
 Порядок: задание 1 заполняет `calls`, от него зависят задания 2 и 4. Задания 3 и 5 независимы.
-Отчёт по заданию 5 и декларации об ИИ — в `netcap/docs/` и `netcap-node/docs/`.
+Отчёт по заданию 5 и декларация об ИИ — в `netcap/docs/`.

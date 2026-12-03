@@ -8,3 +8,4 @@ __pycache__/
 telecomm_source_data_*.sql
 *.mp4
 .claude/
+netcap-node/
