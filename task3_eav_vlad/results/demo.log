@@ -1,0 +1,117 @@
+TRUNCATE TABLE
+ attr_add 
+----------
+        1
+(1 row)
+
+ attr_add 
+----------
+        2
+(1 row)
+
+ attr_add 
+----------
+        3
+(1 row)
+
+ attr_add 
+----------
+        4
+(1 row)
+
+ attr_add 
+----------
+        5
+(1 row)
+
+ attr_add 
+----------
+        6
+(1 row)
+
+ filled 
+--------
+   1500
+(1 row)
+
+== атрибуты
+ attr_id |   code   |  kind  |        pattern        |     title     
+---------+----------+--------+-----------------------+---------------
+       1 | phone    | string | ^\+7\d{10}$           | Телефон
+       2 | segment  | string | ^(mass|business|vip)$ | Сегмент
+       3 | discount | number |                       | Скидка, %
+       4 | passport | string | ^\d{4} \d{6}$         | Паспорт
+       5 | autopay  | flag   |                       | Автоплатёж
+       6 | birthday | date   |                       | Дата рождения
+(6 rows)
+
+== профиль абонентов через CROSSTAB
+ cust_id |  cname   | tariff |    phone     | segment  | discount |  passport   | autopay |  birthday  
+---------+----------+--------+--------------+----------+----------+-------------+---------+------------
+   28281 | Aahan    | Middle | +79000028281 | mass     |          |             |         | 1989-10-20
+   28282 | Aala     | Maxi   | +79000028282 | business |          |             | f       | 1964-08-31
+   28283 | Aaleahya | Mini   | +79000028283 | vip      |          |             |         | 1960-05-23
+   28284 | Aaleyah  | Mini   | +79000028284 | mass     |          |             | t       | 1977-03-31
+   28285 | Aalijah  | Middle | +79000028285 | business |        5 |             |         | 1962-04-07
+   28286 | Aaliyah  | Mini   | +79000028286 | vip      |          |             | f       | 1969-09-12
+   28287 | Aaliyah  | Middle | +79000028287 | mass     |          | 8287 028287 |         | 1973-02-11
+   28288 | Aamori   | Mini   | +79000028288 | business |          |             | t       | 1975-01-27
+   28289 | Aanjay   | Mini   | +79000028289 | vip      |          |             |         | 1970-07-07
+   28290 | Aaralyn  | Mini   | +79000028290 | mass     |       10 |             | f       | 1972-02-16
+   28291 | Aaric    | Middle | +79000028291 | business |          |             |         | 1996-02-20
+   28292 | Aarika   | Middle | +79000028292 | vip      |          |             | t       | 1963-11-11
+   28293 | Aaron    | Mini   | +79000028293 | mass     |          |             |         | 1953-07-23
+   28294 | Aaron    | Middle | +79000028294 | business |          | 8294 028294 | f       | 1951-01-12
+   28295 | Aarshiya | Maxi   | +79000028295 | vip      |       15 |             |         | 1988-05-22
+   28296 | Aart     | Maxi   | +79000028296 | mass     |          |             | t       | 2005-02-04
+   28297 | Aart     | Middle | +79000028297 | business |          |             |         | 1992-07-20
+   28298 | Aarthi   | Maxi   | +79000028298 | vip      |          |             | f       | 1988-03-14
+   28299 | Aarush   | Maxi   | +79000028299 | mass     |          |             |         | 1981-03-18
+(19 rows)
+
+== точечное чтение
+ segment | discount 
+---------+----------
+ mass    | 
+(1 row)
+
+== шаблон отклоняет неверный телефон
+ERROR:  значение "12345" не подходит под шаблон атрибута phone
+CONTEXT:  PL/pgSQL function vlad.check_value() line 12 at RAISE
+SQL statement "INSERT INTO vlad.attr_value(cust_id, attr_id, val) VALUES (p_cust, v_id, p_val)
+    ON CONFLICT (cust_id, attr_id) DO UPDATE SET val = EXCLUDED.val, set_at = now()"
+PL/pgSQL function vlad.attr_set(integer,text,text) line 8 at SQL statement
+ERROR:  invalid input syntax for type numeric: "много"
+CONTEXT:  SQL statement "SELECT NEW.val::numeric"
+PL/pgSQL function vlad.check_value() line 6 at PERFORM
+SQL statement "INSERT INTO vlad.attr_value(cust_id, attr_id, val) VALUES (p_cust, v_id, p_val)
+    ON CONFLICT (cust_id, attr_id) DO UPDATE SET val = EXCLUDED.val, set_at = now()"
+PL/pgSQL function vlad.attr_set(integer,text,text) line 8 at SQL statement
+== новый атрибут добавляется без изменения схемы
+ attr_add 
+----------
+        7
+(1 row)
+
+ attr_set 
+----------
+ t
+(1 row)
+
+ cust_id |   code    |  kind  |     val      |            set_at             
+---------+-----------+--------+--------------+-------------------------------
+   28287 | birthday  | date   | 1973-02-11   | 2026-12-04 08:21:07.777979+00
+   28287 | messenger | string | telegram     | 2026-12-04 08:21:08.26309+00
+   28287 | passport  | string | 8287 028287  | 2026-12-04 08:21:07.777979+00
+   28287 | phone     | string | +79000028287 | 2026-12-04 08:21:07.777979+00
+   28287 | segment   | string | mass         | 2026-12-04 08:21:07.777979+00
+(5 rows)
+
+== аналитика: сегменты и автоплатёж
+ segment  |  n  | autopay_on | avg_discount 
+----------+-----+------------+--------------
+ business | 500 |        125 |          7.5
+ mass     | 500 |        125 |          7.5
+ vip      | 500 |        125 |          7.5
+(3 rows)
+

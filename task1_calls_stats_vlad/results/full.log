@@ -1,0 +1,16 @@
+Timing is on.
+DELETE 0
+Time: 2.256 ms
+NOTICE:  Count = 25893
+NOTICE:  Count = 25893
+NOTICE:  Count = 25893
+NOTICE:  Count = 25893
+NOTICE:  Count = 25893
+FATAL:  terminating connection due to administrator command
+CONTEXT:  PL/pgSQL function generate_calls_3(integer) line 17 at FETCH
+SQL statement "CALL generate_calls_3(p_count)"
+PL/pgSQL function vlad.bench_run(text,integer) line 9 at CALL
+server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+connection to server was lost
