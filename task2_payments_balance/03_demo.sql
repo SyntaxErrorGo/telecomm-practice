@@ -1,18 +1,13 @@
--- Демонстрация работы. Звонки в БД датированы 2022-01-01 .. 2023-04-30,
--- поэтому «сегодня» для расчёта берём 2022-03-15.
 \set today '''2022-03-15'''
 
--- Исходное состояние: начало периода 2022-01-01, стартовый баланс 300 у всех
 UPDATE cust SET period_start = DATE '2022-01-01', balance = 300;
 TRUNCATE payments RESTART IDENTITY;
 TRUNCATE balance_log RESTART IDENTITY;
 
--- Платежи: у половины абонентов по одному платежу в январе 2022
 INSERT INTO payments(cust_id, payment_date, amount)
 SELECT cust_id, TIMESTAMP '2022-01-10' + (random() * 15) * INTERVAL '1 day', (100 + floor(random() * 5) * 100)
   FROM cust WHERE cust_id % 2 = 0;
 
--- Берём абонента с наибольшим числом исходящих минут в январе 2022
 SELECT cust_from AS demo_cust, sum(duration) AS minutes_jan
   FROM calls WHERE call_time >= '2022-01-01' AND call_time < '2022-01-31'
  GROUP BY cust_from ORDER BY 2 DESC LIMIT 1 \gset

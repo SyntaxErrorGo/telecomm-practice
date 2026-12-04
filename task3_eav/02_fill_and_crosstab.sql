@@ -1,4 +1,3 @@
--- Заполнение атрибутов и представление через CROSSTAB (расширение tablefunc).
 CREATE EXTENSION IF NOT EXISTS tablefunc;
 
 CALL eav_add_attribute('email',       'text',    'Электронная почта');
@@ -8,7 +7,6 @@ CALL eav_add_attribute('credit_limit','numeric', 'Кредитный лимит,
 CALL eav_add_attribute('contract_date','date',   'Дата заключения договора');
 CALL eav_add_attribute('is_vip',      'bool',    'VIP-статус');
 
--- значения для первых 2000 абонентов (разный набор атрибутов у разных абонентов — суть EAV)
 DO $$
 DECLARE
     r record;
@@ -31,9 +29,6 @@ BEGIN
     END LOOP;
 END $$;
 
--- Представление CROSSTAB: строка — абонент, столбцы — выбранные атрибуты.
--- Второй запрос crosstab задаёт фиксированный порядок столбцов, поэтому отсутствующие
--- значения становятся NULL, а не сдвигают соседние.
 CREATE OR REPLACE VIEW v_cust_eav AS
 SELECT c.cust_id, c.cname, c.tariff, x.email, x.city, x.device, x.credit_limit, x.contract_date, x.is_vip
   FROM crosstab(

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Задание 1: установка процедур, сбор статистики, итоговые показатели.
 set -e
 cd "$(dirname "$0")"
 psqlc(){ docker exec -i telecomm_pg psql -U postgres -d telecomm -v ON_ERROR_STOP=1 "$@"; }

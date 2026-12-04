@@ -4,10 +4,8 @@ from psycopg.rows import dict_row
 
 DSN = os.environ.get("NETCAP_DSN", "postgresql://postgres:postgres@127.0.0.1:5433/telecomm")
 
-
 def connect():
     return psycopg.connect(DSN, row_factory=dict_row)
-
 
 def init_schema():
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

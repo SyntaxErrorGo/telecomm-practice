@@ -1,11 +1,3 @@
--- Задание 1. Анализ времени генерации звонков.
--- БД: telecomm (дамп telecomm_source_data_2026.sql). В дампе уже есть:
---   generate_calls(n)   — цикл, random_cust() через курсор FETCH RELATIVE (O(N_cust) на звонок)
---   generate_calls_2(n) — один INSERT с generate_series, но random_cust() вызывается на каждую строку
---   generate_calls_3(n) — цикл, курсор FETCH ABSOLUTE
--- Добавляем generate_calls_4(n): выбор абонента по номеру строки из материализованного
--- представления cust_numrow (есть в дампе, но без данных) через индекс — O(1) на звонок.
-
 REFRESH MATERIALIZED VIEW cust_numrow;
 CREATE UNIQUE INDEX IF NOT EXISTS cust_numrow_row_idx ON cust_numrow(cust_row);
 
@@ -14,7 +6,7 @@ LANGUAGE plpgsql VOLATILE AS $$
 DECLARE r integer; c integer;
 BEGIN
     SELECT max(cust_row) INTO r FROM cust_numrow;
-    r := (floor(random() * r) + 1)::integer;        -- номер строки вычисляется один раз
+    r := (floor(random() * r) + 1)::integer;
     SELECT cust_id INTO c FROM cust_numrow WHERE cust_row = r;
     RETURN c;
 END;
@@ -26,8 +18,6 @@ DECLARE
     n_cust integer;
 BEGIN
     SELECT max(cust_row) INTO n_cust FROM cust_numrow;
-    -- Случайные номера строк считаются в материализованном CTE (один random() на звонок),
-    -- затем абоненты подбираются по уникальному индексу cust_numrow(cust_row).
     INSERT INTO calls (tmp_number, cust_from, cust_to, call_time, duration)
     WITH r AS MATERIALIZED (
         SELECT g,
@@ -44,7 +34,6 @@ BEGIN
 END;
 $$;
 
--- Таблица результатов замеров
 CREATE TABLE IF NOT EXISTS gen_stats (
     stat_id     serial PRIMARY KEY,
     proc_name   text NOT NULL,
@@ -54,7 +43,6 @@ CREATE TABLE IF NOT EXISTS gen_stats (
     per_call_us numeric(12,2) GENERATED ALWAYS AS (elapsed_ms * 1000.0 / n_calls) STORED
 );
 
--- Замер одного прогона: очищает calls, вызывает процедуру, пишет время
 CREATE OR REPLACE PROCEDURE measure_generation(IN proc_name text, IN n integer)
 LANGUAGE plpgsql AS $$
 DECLARE
@@ -72,7 +60,6 @@ BEGIN
 END;
 $$;
 
--- Представление для отчёта: таблица «процедура × объём»
 CREATE OR REPLACE VIEW v_gen_stats AS
 SELECT proc_name, n_calls,
        round(avg(elapsed_ms))        AS elapsed_ms,

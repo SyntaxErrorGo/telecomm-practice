@@ -1,8 +1,3 @@
--- Задание 4. Вариационные ряды по абонентам (результат — представления).
--- Вариационный ряд: значения признака (варианты), частоты, относительные частоты,
--- накопленные частоты.
-
--- 1. По национальности (origin) — дискретный ряд
 CREATE OR REPLACE VIEW v_series_origin AS
 WITH f AS (
     SELECT origin, count(*) AS freq FROM cust GROUP BY origin
@@ -15,7 +10,6 @@ SELECT row_number() OVER (ORDER BY freq DESC, origin)         AS rank,
        round(100.0 * sum(freq) OVER (ORDER BY freq DESC, origin) / sum(freq) OVER (), 2) AS cum_pct
   FROM f;
 
--- 2. По возрастным категориям — интервальный ряд (возраст из представления cust_age дампа)
 CREATE OR REPLACE VIEW v_series_age AS
 WITH a AS (
     SELECT c_age,
@@ -35,7 +29,6 @@ SELECT grp, age_group, age_min, age_max, age_avg, freq,
        round(100.0 * sum(freq) OVER (ORDER BY grp) / sum(freq) OVER (), 2) AS cum_pct
   FROM f ORDER BY grp;
 
--- 3. По средней продолжительности звонка абонента — интервальный ряд с шагом 1 минута
 CREATE OR REPLACE VIEW v_cust_avg_duration AS
 SELECT cust_from AS cust_id, count(*) AS calls, round(avg(duration), 2) AS avg_duration
   FROM calls GROUP BY cust_from;
@@ -56,7 +49,6 @@ SELECT bin,
        round(100.0 * sum(freq) OVER (ORDER BY bin) / sum(freq) OVER (), 2) AS cum_pct
   FROM f ORDER BY bin;
 
--- Сводные характеристики рядов (для отчёта)
 CREATE OR REPLACE VIEW v_series_summary AS
 SELECT 'возраст' AS feature, count(*) AS n, round(avg(c_age), 2) AS mean,
        round(stddev_samp(c_age), 2) AS std, min(c_age) AS min, max(c_age) AS max,

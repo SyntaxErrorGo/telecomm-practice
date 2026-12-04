@@ -1,4 +1,3 @@
-"""REST API + статика для приложения оценки пропускной способности СПД."""
 from __future__ import annotations
 import json, os, random
 from typing import Optional
@@ -17,19 +16,15 @@ from .topology import generate, degree_stats
 app = FastAPI(title="Оценка пропускной способности СПД", version="1.0")
 STATIC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "static")
 
-
 @app.exception_handler(IntegrityError)
 def _integrity(_, exc: IntegrityError):
     from fastapi.responses import JSONResponse
     return JSONResponse(status_code=400, content={"detail": f"Нарушено ограничение БД: {exc.diag.message_primary}"})
 
-
 @app.on_event("startup")
 def _startup():
     db.init_schema()
 
-
-# ---------- модели запросов ----------
 class GenerateReq(BaseModel):
     name: str = "Сеть"
     n_nodes: int = Field(14, ge=5, le=200)
@@ -37,8 +32,7 @@ class GenerateReq(BaseModel):
     n_subscribers: int = Field(30, ge=0, le=2000)
     seed: Optional[int] = None
     target_degree: float = Field(3.0, ge=2.0, le=6.0)
-    cust_filter: Optional[str] = None  # фильтр по тарифу / origin, напр. "tariff=Maxi"
-
+    cust_filter: Optional[str] = None
 
 class NodeIn(BaseModel):
     node_id: int
@@ -49,12 +43,10 @@ class NodeIn(BaseModel):
     pos_x: float = 0
     pos_y: float = 0
 
-
 class LinkIn(BaseModel):
     src: int
     dst: int
     capacity: float
-
 
 class SubIn(BaseModel):
     cust_id: int
@@ -62,13 +54,11 @@ class SubIn(BaseModel):
     contract_min: float
     demand_max: float
 
-
 class ImportReq(BaseModel):
     name: str
     nodes: list[NodeIn]
     links: list[LinkIn]
     subscribers: list[SubIn] = []
-
 
 class NodePatch(BaseModel):
     capacity: Optional[float] = None
@@ -77,23 +67,18 @@ class NodePatch(BaseModel):
     pos_x: Optional[float] = None
     pos_y: Optional[float] = None
 
-
 class LinkPatch(BaseModel):
     capacity: float
-
 
 class SubPatch(BaseModel):
     contract_min: Optional[float] = None
     demand_max: Optional[float] = None
     node_id: Optional[int] = None
 
-
 class EstimateReq(BaseModel):
     use_demand_cap: bool = True
     save: bool = True
 
-
-# ---------- вспомогательные ----------
 def _load_topology(con, topo_id: int) -> dict:
     t = con.execute("SELECT * FROM net_topology WHERE topo_id=%s", (topo_id,)).fetchone()
     if not t:
@@ -108,13 +93,11 @@ def _load_topology(con, topo_id: int) -> dict:
     t["created_at"] = t["created_at"].isoformat()
     return {"topology": t, "nodes": nodes, "links": links, "subscribers": subs}
 
-
 def _to_network(data: dict, use_demand_cap: bool) -> Network:
     nodes = {n["node_id"]: Node(n["node_id"], n["kind"], n["capacity"], n["uplink"]) for n in data["nodes"]}
     links = [Link(l["link_id"], l["src"], l["dst"], l["capacity"]) for l in data["links"]]
     subs = [Subscriber(s["sub_id"], s["node_id"], s["contract_min"], s["demand_max"]) for s in data["subscribers"]]
     return Network(nodes, links, subs, use_demand_cap)
-
 
 def _insert_topology(con, name: str, params: dict, nodes: list[dict], links: list[dict], subs: list[dict]) -> int:
     topo_id = con.execute("INSERT INTO net_topology(name, params) VALUES (%s,%s) RETURNING topo_id",
@@ -131,12 +114,9 @@ def _insert_topology(con, name: str, params: dict, nodes: list[dict], links: lis
         [(topo_id, s["cust_id"], s["node_id"], s["contract_min"], s["demand_max"]) for s in subs])
     return topo_id
 
-
-# ---------- API ----------
 @app.get("/")
 def index():
     return FileResponse(os.path.join(STATIC, "index.html"))
-
 
 @app.get("/api/topologies")
 def list_topologies():
@@ -152,7 +132,6 @@ def list_topologies():
         for r in rows:
             r["created_at"] = r["created_at"].isoformat()
         return rows
-
 
 @app.post("/api/topologies/generate")
 def generate_topology(req: GenerateReq):
@@ -176,7 +155,6 @@ def generate_topology(req: GenerateReq):
         con.commit()
         return _load_topology(con, topo_id)
 
-
 @app.post("/api/topologies/import")
 def import_topology(req: ImportReq):
     with db.connect() as con:
@@ -187,12 +165,10 @@ def import_topology(req: ImportReq):
         con.commit()
         return _load_topology(con, topo_id)
 
-
 @app.get("/api/topologies/{topo_id}")
 def get_topology(topo_id: int):
     with db.connect() as con:
         return _load_topology(con, topo_id)
-
 
 @app.delete("/api/topologies/{topo_id}")
 def delete_topology(topo_id: int):
@@ -200,7 +176,6 @@ def delete_topology(topo_id: int):
         con.execute("DELETE FROM net_topology WHERE topo_id=%s", (topo_id,))
         con.commit()
     return {"ok": True}
-
 
 @app.patch("/api/topologies/{topo_id}/nodes/{node_id}")
 def patch_node(topo_id: int, node_id: int, p: NodePatch):
@@ -213,7 +188,6 @@ def patch_node(topo_id: int, node_id: int, p: NodePatch):
         con.commit()
     return {"ok": True}
 
-
 @app.post("/api/topologies/{topo_id}/nodes")
 def add_node(topo_id: int, n: NodeIn):
     with db.connect() as con:
@@ -222,14 +196,12 @@ def add_node(topo_id: int, n: NodeIn):
         con.commit()
     return {"ok": True}
 
-
 @app.delete("/api/topologies/{topo_id}/nodes/{node_id}")
 def delete_node(topo_id: int, node_id: int):
     with db.connect() as con:
         con.execute("DELETE FROM net_node WHERE topo_id=%s AND node_id=%s", (topo_id, node_id))
         con.commit()
     return {"ok": True}
-
 
 @app.post("/api/topologies/{topo_id}/links")
 def add_link(topo_id: int, l: LinkIn):
@@ -239,14 +211,12 @@ def add_link(topo_id: int, l: LinkIn):
         con.commit()
     return r
 
-
 @app.patch("/api/topologies/{topo_id}/links/{link_id}")
 def patch_link(topo_id: int, link_id: int, p: LinkPatch):
     with db.connect() as con:
         con.execute("UPDATE net_link SET capacity=%s WHERE topo_id=%s AND link_id=%s", (p.capacity, topo_id, link_id))
         con.commit()
     return {"ok": True}
-
 
 @app.delete("/api/topologies/{topo_id}/links/{link_id}")
 def delete_link(topo_id: int, link_id: int):
@@ -255,7 +225,6 @@ def delete_link(topo_id: int, link_id: int):
         con.commit()
     return {"ok": True}
 
-
 @app.post("/api/topologies/{topo_id}/subscribers")
 def add_subscriber(topo_id: int, s: SubIn):
     with db.connect() as con:
@@ -263,7 +232,6 @@ def add_subscriber(topo_id: int, s: SubIn):
                         (topo_id, s.cust_id, s.node_id, s.contract_min, s.demand_max)).fetchone()
         con.commit()
     return r
-
 
 @app.patch("/api/topologies/{topo_id}/subscribers/{sub_id}")
 def patch_subscriber(topo_id: int, sub_id: int, p: SubPatch):
@@ -276,14 +244,12 @@ def patch_subscriber(topo_id: int, sub_id: int, p: SubPatch):
         con.commit()
     return {"ok": True}
 
-
 @app.delete("/api/topologies/{topo_id}/subscribers/{sub_id}")
 def delete_subscriber(topo_id: int, sub_id: int):
     with db.connect() as con:
         con.execute("DELETE FROM net_subscriber WHERE topo_id=%s AND sub_id=%s", (topo_id, sub_id))
         con.commit()
     return {"ok": True}
-
 
 @app.get("/api/cust/search")
 def cust_search(q: str = "", limit: int = 20):
@@ -297,14 +263,12 @@ def cust_search(q: str = "", limit: int = 20):
             r["contract_min"] = float(r["contract_min"]); r["demand_max"] = float(r["demand_max"])
         return rows
 
-
 @app.get("/api/tariff_bands")
 def tariff_bands():
     with db.connect() as con:
         rows = con.execute("SELECT t.tariff, t.month_fee, t.minutes, t.min_fee, b.contract_min, b.demand_max "
                            "FROM tariffs t JOIN net_tariff_band b USING (tariff) ORDER BY b.contract_min").fetchall()
         return [{k: (float(v) if hasattr(v, "quantize") else v) for k, v in r.items()} for r in rows]
-
 
 @app.post("/api/topologies/{topo_id}/estimate")
 def run_estimate(topo_id: int, req: EstimateReq):
@@ -323,7 +287,6 @@ def run_estimate(topo_id: int, req: EstimateReq):
             con.commit()
         return res
 
-
 @app.get("/api/topologies/{topo_id}/estimates")
 def list_estimates(topo_id: int):
     with db.connect() as con:
@@ -336,6 +299,5 @@ def list_estimates(topo_id: int):
                 if r[k] is not None:
                     r[k] = float(r[k])
         return rows
-
 
 app.mount("/static", StaticFiles(directory=STATIC), name="static")

@@ -1,5 +1,3 @@
--- Итоговые показатели абонентов по звонкам (вторая часть задания 1):
--- число исходящих/входящих, суммарная и средняя длительность, стоимость по тарифу.
 CREATE OR REPLACE VIEW v_cust_call_totals AS
 WITH outg AS (
     SELECT cust_from AS cust_id, count(*) AS calls_out, sum(duration) AS min_out
@@ -21,6 +19,5 @@ SELECT c.cust_id, c.cname, c.tariff,
 
 \timing on
 SELECT count(*) AS calls FROM calls;
--- время формирования итоговых показателей
 EXPLAIN (ANALYZE, SUMMARY) SELECT * FROM v_cust_call_totals;
 SELECT * FROM v_cust_call_totals ORDER BY minutes_out DESC LIMIT 10;

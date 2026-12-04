@@ -1,15 +1,12 @@
-"""Генератор случайной топологии СПД: слоистый граф, большинство узлов степени ~3."""
 from __future__ import annotations
 import random
 
 LINK_CAPS = [300, 500, 1000, 2000]
 NODE_CAPS = [1000, 2000, 4000]
 
-
 def generate(n_nodes: int, n_gateways: int = 3, seed: int | None = None, target_degree: float = 3.0) -> dict:
     rnd = random.Random(seed)
     n_nodes = max(n_nodes, n_gateways + 2)
-    # разбиение на слои: шлюзы, затем слои ширины 3-4, последний слой — узлы доступа
     layers: list[list[int]] = [list(range(1, n_gateways + 1))]
     nid = n_gateways + 1
     remaining = n_nodes - n_gateways
@@ -40,18 +37,15 @@ def generate(n_nodes: int, n_gateways: int = 3, seed: int | None = None, target_
         cands = [k for k in layer if k not in exclude]
         return min(cands, key=lambda k: abs(pos(layer, k) - p)) if cands else None
 
-    # 1) каждый узел следующего слоя получает входящую линию от ближайшего узла предыдущего слоя
     for li in range(1, len(layers)):
         prev, cur = layers[li - 1], layers[li]
         for k in cur:
             s = nearest(prev, pos(cur, k), set())
             edges.add((s, k))
-        # 2) каждый узел предыдущего слоя имеет хотя бы одну исходящую
         for s in prev:
             if not any(e[0] == s for e in edges):
                 edges.add((s, nearest(cur, pos(prev, s), set())))
 
-    # 3) добираем линии до средней степени target_degree (m = deg*n/2)
     target_m = int(round(target_degree * n_nodes / 2))
     tries = 0
     while len(edges) < target_m and tries < 1000:
@@ -68,7 +62,6 @@ def generate(n_nodes: int, n_gateways: int = 3, seed: int | None = None, target_
         links.append(dict(link_id=i, src=s, dst=d, capacity=rnd.choice(LINK_CAPS)))
 
     return {"nodes": nodes, "links": links, "layers": layers}
-
 
 def degree_stats(topo: dict) -> dict:
     deg: dict[int, int] = {n["node_id"]: 0 for n in topo["nodes"]}

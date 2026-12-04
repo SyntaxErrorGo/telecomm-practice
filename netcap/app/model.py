@@ -1,21 +1,3 @@
-"""
-Модель оценки пропускной способности сети передачи данных (СПД).
-
-Переменные: потоки x_ij по линиям (от шлюзов к абонентам) и потоки доступа
-x_(k,ab) от узла доступа k к абоненту ab.
-
-Ограничения (по конспекту занятий):
-  * линия:         0 <= x_ij <= c_ij
-  * узел k:        баланс  sum_i x_ik = sum_j x_kj   (транзит + абонентские отводы)
-                   мощность sum_i x_ik <= S_k        (для шлюза: исходящий поток <= S_k и <= uplink)
-  * абонент ab:    x_(k,ab) >= contract_ab  (договор), x_(k,ab) <= demand_ab (опционально)
-
-Оценки:
-  * оптимистическая: для каждого абонента решается своя задача  max x_ab,
-    оценка сети = min по абонентам  (столько задач ЛП, сколько абонентов);
-  * реалистическая: одна задача  max v  при  x_ab >= v для всех абонентов,
-    затем при зафиксированном v максимизируется суммарный поток (для отображения загрузки).
-"""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -25,14 +7,12 @@ import numpy as np
 from scipy.optimize import linprog
 from scipy.sparse import lil_matrix
 
-
 @dataclass
 class Node:
     node_id: int
-    kind: str           # gateway | core | edge
-    capacity: float     # S_k
+    kind: str
+    capacity: float
     uplink: float | None = None
-
 
 @dataclass
 class Link:
@@ -41,14 +21,12 @@ class Link:
     dst: int
     capacity: float
 
-
 @dataclass
 class Subscriber:
     sub_id: int
     node_id: int
     contract_min: float
     demand_max: float
-
 
 @dataclass
 class Network:
@@ -57,10 +35,8 @@ class Network:
     subscribers: list[Subscriber]
     use_demand_cap: bool = True
 
-
 @dataclass
 class LPSystem:
-    """Общая часть задачи ЛП: матрицы ограничений и границы переменных."""
     n_links: int
     n_subs: int
     A_ub: object
@@ -68,14 +44,13 @@ class LPSystem:
     A_eq: object
     b_eq: np.ndarray
     bounds: list[tuple[float, float | None]]
-    sub_index: dict[int, int]      # sub_id -> номер переменной
-    link_index: dict[int, int]     # link_id -> номер переменной
+    sub_index: dict[int, int]
+    link_index: dict[int, int]
     row_labels: list[str] = field(default_factory=list)
 
     @property
     def n_vars(self) -> int:
         return self.n_links + self.n_subs
-
 
 def build_system(net: Network) -> LPSystem:
     nl, ns = len(net.links), len(net.subscribers)
@@ -83,7 +58,6 @@ def build_system(net: Network) -> LPSystem:
     link_index = {l.link_id: i for i, l in enumerate(net.links)}
     sub_index = {s.sub_id: nl + j for j, s in enumerate(net.subscribers)}
 
-    # границы переменных
     bounds: list[tuple[float, float | None]] = [(0.0, float(l.capacity)) for l in net.links]
     for s in net.subscribers:
         hi = float(s.demand_max) if net.use_demand_cap else None
@@ -101,13 +75,11 @@ def build_system(net: Network) -> LPSystem:
     eq_rows, eq_b = [], []
     for k, node in net.nodes.items():
         if node.kind == "gateway":
-            # исходящий поток шлюза ограничен его мощностью и внешним каналом
             cap = float(node.capacity)
             if node.uplink is not None:
                 cap = min(cap, float(node.uplink))
             ub_rows.append(out_vars[k]); ub_b.append(cap); labels.append(f"node {k} cap")
         else:
-            # баланс: sum_in - sum_out = 0
             eq_rows.append((in_vars[k], out_vars[k])); eq_b.append(0.0)
             ub_rows.append(in_vars[k]); ub_b.append(float(node.capacity)); labels.append(f"node {k} cap")
 
@@ -125,7 +97,6 @@ def build_system(net: Network) -> LPSystem:
     return LPSystem(nl, ns, A_ub.tocsr(), np.array(ub_b), A_eq.tocsr(), np.array(eq_b),
                     bounds, sub_index, link_index, labels)
 
-
 def _solve(c, sysm: LPSystem, extra_ub=None, extra_b=None, bounds=None):
     A_ub, b_ub = sysm.A_ub, sysm.b_ub
     if extra_ub is not None:
@@ -137,7 +108,6 @@ def _solve(c, sysm: LPSystem, extra_ub=None, extra_b=None, bounds=None):
                   b_eq=sysm.b_eq if sysm.A_eq.shape[0] else None,
                   bounds=bounds or sysm.bounds, method="highs")
     return res
-
 
 def _flows(x, net: Network, sysm: LPSystem):
     link_flows = {l.link_id: float(x[sysm.link_index[l.link_id]]) for l in net.links}
@@ -151,7 +121,6 @@ def _flows(x, net: Network, sysm: LPSystem):
         node_load[k] = load
     return link_flows, sub_flows, node_load
 
-
 def estimate(net: Network) -> dict:
     t0 = time.perf_counter()
     sysm = build_system(net)
@@ -162,14 +131,12 @@ def estimate(net: Network) -> dict:
         result.update(status="no_subscribers", optimistic=None, realistic=None)
         return result
 
-    # --- проверка допустимости договоров ---
     feas = _solve(np.zeros(nv), sysm)
     if feas.status != 0:
         result.update(status="infeasible", message="Договорные минимумы абонентов невыполнимы при заданных мощностях",
                       optimistic=None, realistic=None, duration_ms=int((time.perf_counter() - t0) * 1000))
         return result
 
-    # --- оптимистическая оценка: по задаче ЛП на каждого абонента ---
     opt_per_sub = {}
     for s in net.subscribers:
         c = np.zeros(nv); c[sysm.sub_index[s.sub_id]] = -1.0
@@ -179,8 +146,6 @@ def estimate(net: Network) -> dict:
     optimistic = min(vals) if vals else None
     opt_bottleneck = min(opt_per_sub, key=lambda k: opt_per_sub[k] if opt_per_sub[k] is not None else 1e18)
 
-    # --- реалистическая оценка: max v, x_ab >= v  ---
-    # добавляем переменную v (индекс nv): ограничения v - x_ab <= 0
     from scipy.sparse import hstack, csr_matrix
     A_ub2 = hstack([sysm.A_ub, csr_matrix((sysm.A_ub.shape[0], 1))]).tocsr()
     A_eq2 = hstack([sysm.A_eq, csr_matrix((sysm.A_eq.shape[0], 1))]).tocsr() if sysm.A_eq.shape[0] else sysm.A_eq
@@ -199,7 +164,6 @@ def estimate(net: Network) -> dict:
                  bounds=bounds2, method="highs")
     realistic = float(-r2.fun) if r2.status == 0 else None
 
-    # второй этап: при x_ab >= v максимизируем суммарный поток абонентам (для картины загрузки)
     link_flows = sub_flows = node_load = None
     total_flow = None
     if realistic is not None:

@@ -1,13 +1,14 @@
 --- справочник атрибутов
- attr_id |   attr_name   | data_type |       description        
----------+---------------+-----------+--------------------------
+ attr_id |   attr_name   | data_type |        description         
+---------+---------------+-----------+----------------------------
        1 | email         | text      | Электронная почта
        2 | city          | text      | Город подключения
        3 | device        | text      | Модель телефона
        4 | credit_limit  | numeric   | Кредитный лимит, руб.
        5 | contract_date | date      | Дата заключения договора
        6 | is_vip        | bool      | VIP-статус
-(6 rows)
+       7 | sim_type      | text      | Тип SIM: физическая / eSIM
+(7 rows)
 
 --- значения в «длинном» виде для одного абонента
  cust_id |   attr_name   | data_type |        value         
@@ -16,7 +17,8 @@
    28284 | contract_date | date      | 2018-07-08
    28284 | credit_limit  | numeric   | 1500
    28284 | email         | text      | aaleyah28284@mail.ru
-(4 rows)
+   28284 | sim_type      | text      | eSIM
+(5 rows)
 
 --- то же через CROSSTAB (несколько абонентов)
  cust_id |  cname   | tariff |         email         |      city       |   device    | credit_limit | contract_date | is_vip 

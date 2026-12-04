@@ -1,7 +1,3 @@
--- Задание 3. Шаблон EAV (Entity–Attribute–Value) для абонентов.
--- Сущность — абонент (cust). Атрибуты описываются в eav_attribute, значения хранятся
--- в eav_value по одному на (абонент, атрибут). Тип значения контролируется процедурой.
-
 CREATE TABLE IF NOT EXISTS eav_attribute (
     attr_id     serial PRIMARY KEY,
     attr_name   text NOT NULL UNIQUE,
@@ -21,7 +17,6 @@ CREATE TABLE IF NOT EXISTS eav_value (
 );
 CREATE INDEX IF NOT EXISTS eav_value_attr_idx ON eav_value(attr_id);
 
--- Процедура добавления атрибута
 CREATE OR REPLACE PROCEDURE eav_add_attribute(IN p_name text, IN p_type text, IN p_descr text DEFAULT NULL)
 LANGUAGE plpgsql AS $$
 BEGIN
@@ -33,8 +28,6 @@ BEGIN
 END;
 $$;
 
--- Процедура добавления/обновления значения для абонента и атрибута.
--- Значение передаётся текстом и приводится к типу атрибута; ошибка приведения — исключение.
 CREATE OR REPLACE PROCEDURE eav_set_value(IN p_cust integer, IN p_attr text, IN p_value text)
 LANGUAGE plpgsql AS $$
 DECLARE
@@ -60,7 +53,6 @@ BEGIN
 END;
 $$;
 
--- Универсальное «длинное» представление: значение одной строкой независимо от типа
 CREATE OR REPLACE VIEW v_eav_long AS
 SELECT v.cust_id, a.attr_name, a.data_type,
        COALESCE(v.value_text, v.value_num::text, v.value_date::text, v.value_bool::text) AS value
